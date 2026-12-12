@@ -1,0 +1,163 @@
+// ============================================================================
+// CSS45102 Assignment A3 - Task 2 Reference Solution
+// Race Track Start-Grid Controller with 92 (Minutes) & 93 (Seconds) Count-Up
+// I/O Map: 90 = Total Seconds (3-digit), 91 = FSM State (2-digit),
+//          92 = Race Minutes (2-digit), 93 = Race Seconds (2-digit),
+//          95 = Master Toggle, 96 = Push Switch (In) / LED1 (Out), 97-99 = LEDs
+// ============================================================================
+
+MAIN    LDA 95          // Check Master On/Off Toggle Switch (95)
+        BRZ PWR_OFF     // If OFF (0), shut down and reset all outputs
+
+        // --- STATE 0: IDLE / STANDBY ---
+IDLE    LDA ZERO
+        STA STATE
+        STA 91          // Display State 00 on 91
+        JSR CLR_LED     // Ensure gantry lights are off
+
+WAIT_GO LDA 95          // Verify Master Toggle still ON
+        BRZ PWR_OFF
+        LDA 96          // Poll momentary start switch
+        BRZ WAIT_GO     // Wait for press
+
+REL_GO  LDA 96          // Debounce: wait for switch release
+        BRZ GRID_SEQ
+        BRA REL_GO
+
+        // --- STATE 1: 4-LED F1 START COUNTDOWN ---
+GRID_SEQ LDA ONE
+        STA STATE
+        STA 91          // Display State 01 on 91
+
+        LDA ONE
+        STA 96          // LED 1 ON
+        JSR DELAY
+
+        LDA ONE
+        STA 97          // LED 2 ON
+        JSR DELAY
+
+        LDA ONE
+        STA 98          // LED 3 ON
+        JSR DELAY
+
+        LDA ONE
+        STA 99          // LED 4 ON
+        JSR DELAY
+
+        JSR CLR_LED     // LIGHTS OUT! Extinguish all 4 LEDs simultaneously
+
+        // --- STATE 2: RACE ACTIVE & MULTI-DISPLAY TIMER ---
+RACE_ST LDA TWO
+        STA STATE
+        STA 91          // Display State 02 on 91
+
+RACE_LP LDA 95          // Check Master Toggle abort
+        BRZ PWR_OFF
+
+        LDA 96          // Check if Race Director pressed stop button
+        BRZ TICK        // Not pressed -> advance race clock
+        BRA REL_STP     // Pressed -> wait for release then freeze timer
+
+TICK    JSR DELAY       // 1-second/tick pacing delay
+        JSR INC_CLK     // Increment displays 93 (Sec), 92 (Min), and 90 (Total)
+        BRA RACE_LP
+
+        // --- STATE 3: FINISH / TIMER FROZEN ---
+REL_STP LDA 96          // Wait for stop button release
+        BRZ FINISH
+        BRA REL_STP
+
+FINISH  LDA THREE
+        STA STATE
+        STA 91          // Display State 03 on 91 (Clocks 90, 92, 93 remain frozen)
+
+WAIT_RS LDA 95          // Wait for reset press (or Master Toggle OFF)
+        BRZ PWR_OFF
+        LDA 96
+        BRZ WAIT_RS
+
+REL_RS  LDA 96          // Wait for reset button release
+        BRZ CLR_ALL
+        BRA REL_RS
+
+CLR_ALL JSR RST_CLK     // Zero out clocks 90, 92, 93
+        BRA IDLE        // Return to State 00
+
+PWR_OFF JSR CLR_LED     // Master Off: extinguish LEDs and zero all displays
+        JSR RST_CLK
+        LDA ZERO
+        STA STATE
+        STA 91
+        BRA MAIN
+
+// ============================================================================
+// SUBROUTINES (Invoked via JSR, Exited via RET)
+// ============================================================================
+
+// --- Subroutine: Clear all 4 Gantry LEDs (96-99) ---
+CLR_LED LDA ZERO
+        STA 96
+        STA 97
+        STA 98
+        STA 99
+        RET
+
+// --- Subroutine: Reset all Race Clocks (90, 92, 93) ---
+RST_CLK LDA ZERO
+        STA TOT_SEC
+        STA MINS
+        STA SECS
+        STA 90
+        STA 92
+        STA 93
+        RET
+
+// --- Subroutine: Increment Race Clock (93 = Secs 00-59, 92 = Mins, 90 = Total) ---
+INC_CLK LDA TOT_SEC     // Update 3-digit total seconds display (90)
+        ADD ONE
+        STA TOT_SEC
+        STA 90
+
+        LDA SECS        // Increment 2-digit seconds (93)
+        ADD ONE
+        STA SECS
+        SUB SIXTY       // Check for 60-second rollover
+        BRZ ROLL_MN
+        LDA SECS
+        STA 93          // Update display 93
+        RET
+
+ROLL_MN LDA ZERO        // Seconds reached 60 -> reset 93 to 00, increment 92
+        STA SECS
+        STA 93
+        LDA MINS
+        ADD ONE
+        STA MINS
+        STA 92          // Update display 92
+        RET
+
+// --- Subroutine: Software Timing Delay ---
+DELAY   LDA DLY_MAX
+        STA DLY_CNT
+DLY_LP  LDA DLY_CNT
+        SUB ONE
+        STA DLY_CNT
+        BRZ DLY_END
+        BRA DLY_LP
+DLY_END RET
+
+// ============================================================================
+// DATA VARIABLES & CONSTANTS (Allocated below I/O boundary 90)
+// ============================================================================
+STATE   DAT 0
+TOT_SEC DAT 0
+MINS    DAT 0
+SECS    DAT 0
+DLY_CNT DAT 0
+DLY_MAX DAT 15          // Tune based on simulator clock speed
+ZERO    DAT 0
+ONE     DAT 1
+TWO     DAT 2
+THREE   DAT 3
+SIXTY   DAT 60

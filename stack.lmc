@@ -1,0 +1,62 @@
+// ==========================================
+// LMC STACK DEMO (PUSH 3 ITEMS, POP 3 ITEMS)
+// ==========================================
+
+// 1. SETUP STACK POINTER
+	LDA STACK_BASE  // Load base memory address for stack (80)
+	STA SP          // Save into Stack Pointer variable
+
+// 2. PUSH LOOP (Reads 3 inputs and pushes to stack)
+PUSH_LP LDA COUNT       // Check how many items left to push
+	BRZ POP_INIT    // If COUNT == 0, move to popping phase
+	SUB ONE         // Decrement counter
+	STA COUNT       // Save updated counter
+
+	// Build dynamic STORE instruction: STA [SP]
+	LDA STA_OP      // Load base STA opcode (300)
+	ADD SP          // Add current Stack Pointer address (e.g., 300 + 80 = 380)
+	STA DO_PUSH     // Overwrite instruction at DO_PUSH with "STA 80"
+
+	INP             // Get number from user
+DO_PUSH DAT 000         // Self-modified to "STA [SP]" -> pushes value to stack
+
+	// Increment Stack Pointer (SP = SP + 1)
+	LDA SP          
+	ADD ONE         
+	STA SP          
+	BRA PUSH_LP     // Repeat push loop
+
+// 3. PREPARE FOR POPPING
+POP_INIT LDA THREE      // Reset loop counter to 3
+	STA COUNT       
+
+// 4. POP LOOP (Pops 3 items in reverse order and outputs them)
+POP_LP  LDA COUNT       // Check how many items left to pop
+	BRZ DONE        // If COUNT == 0, we are finished
+	SUB ONE         // Decrement counter
+	STA COUNT       // Save updated counter
+
+	// Decrement Stack Pointer first (SP = SP - 1)
+	LDA SP          
+	SUB ONE         
+	STA SP          
+
+	// Build dynamic LOAD instruction: LDA [SP]
+	LDA LDA_OP      // Load base LDA opcode (500)
+	ADD SP          // Add current Stack Pointer address (e.g., 500 + 82 = 582)
+	STA DO_POP      // Overwrite instruction at DO_POP with "LDA 82"
+
+DO_POP  DAT 000         // Self-modified to "LDA [SP]" -> pops value from stack
+	OUT             // Output the popped value
+	BRA POP_LP      // Repeat pop loop
+
+DONE    HLT             // Stop execution
+
+// --- VARIABLES & CONSTANTS ---
+STACK_BASE DAT 80       // Stack starts at memory mailbox 80
+SP         DAT 0        // Current Stack Pointer
+COUNT      DAT 3        // Loop counter (starts at 3)
+ONE        DAT 1        // Constant 1
+THREE      DAT 3        // Constant 3
+STA_OP     DAT 300      // Numeric opcode for STA (3xx)
+LDA_OP     DAT 500      // Numeric opcode for LDA (5xx)

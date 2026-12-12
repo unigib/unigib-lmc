@@ -1,0 +1,194 @@
+/* Base */
+body { font-family: system-ui, sans-serif; background: #222; color: #eee; text-align: center; }
+h1 { margin-top: 16px; }
+
+/* Board container */
+.board {
+  position: relative;
+  width: 900px;
+  margin: 24px auto;
+  padding: 24px 24px 32px;
+  background: #e9edf2;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 2px 6px rgba(0,0,0,0.15),
+    0 8px 24px rgba(0,0,0,0.35);
+  overflow: hidden;
+}
+
+/* Power rails (top and bottom) */
+.power-rails {
+  position: absolute;
+  left: 16px; right: 16px;
+  top: 8px; bottom: 8px;
+  pointer-events: none;
+}
+.rail {
+  position: absolute;
+  left: 0; right: 0;
+  height: 18px;
+  background: linear-gradient(#f7f9fc, #e3e8ee);
+  box-shadow: inset 0 -1px 0 rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.7);
+}
+.rail-top { top: 0; border-top-left-radius: 10px; border-top-right-radius: 10px; }
+.rail-bottom { bottom: 0; border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }
+.rail::before, .rail::after {
+  content: "";
+  position: absolute; top: 50%; transform: translateY(-50%);
+  height: 3px; border-radius: 2px;
+}
+.rail-top::before { left: 8px; right: 8px; background: #ff4d4f; }  /* + red */
+.rail-top::after  { left: 8px; right: 8px; top: calc(50% + 6px); background: #3b82f6; } /* blue accent */
+.rail-bottom::before { left: 8px; right: 8px; background: #3b82f6; } /* GND blue */
+.rail-bottom::after  { left: 8px; right: 8px; top: calc(50% - 6px); background: #ff4d4f; } /* red accent */
+.rail-label {
+  position: absolute;
+  right: 10px; top: 50%; transform: translateY(-50%);
+  font-size: 12px; color: #333; opacity: 0.7; pointer-events: none;
+}
+
+/* Hole fields and center trench */
+.board::before,
+.board::after {
+  content: "";
+  position: absolute;
+  left: 24px; right: 24px;
+  top: 32px; bottom: 32px;
+  border-radius: 8px;
+}
+
+/* Left and right hole matrices */
+.board::before {
+  /* left field */
+  width: calc(50% - 36px);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(0,0,0,0.28) 0 22%, transparent 24%) 0 0 / 22px 16px,
+    #e9edf2;
+  box-shadow: inset -1px 0 0 rgba(0,0,0,0.06);
+}
+.board::after {
+  /* right field */
+  left: auto;
+  right: 24px;
+  width: calc(50% - 36px);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(0,0,0,0.28) 0 22%, transparent 24%) 0 0 / 22px 16px,
+    #e9edf2;
+  box-shadow: inset 1px 0 0 rgba(0,0,0,0.06);
+}
+
+/* Center trench (between the two fields) */
+.board .trench,
+.board .trench::before {
+  content: "";
+  position: absolute;
+  top: 32px; bottom: 32px;
+  left: 50%;
+  width: 56px;
+  transform: translateX(-50%);
+  background: linear-gradient(#e9edf2, #e1e6ec);
+  box-shadow:
+    inset 0 0 0 1px rgba(0,0,0,0.06),
+    inset 0 6px 10px rgba(0,0,0,0.05),
+    inset 0 -6px 10px rgba(255,255,255,0.4);
+  border-radius: 6px;
+}
+
+/* Ensure interactive elements sit above the background */
+.breadboard, .controls, .displays { position: relative; z-index: 1; }
+
+/* Layout zones for your components */
+.breadboard {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;
+  padding-top: 48px; /* clear top rail */
+}
+.controls { margin: 16px 0; display: flex; gap: 12px; justify-content: center; }
+.displays { display: flex; gap: 16px; justify-content: center; }
+
+/* Components */
+.led {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #444, #222);
+  box-shadow: inset 0 0 6px rgba(0,0,0,0.6), 0 1px 0 rgba(255,255,255,0.1);
+}
+.led.on {
+  background: radial-gradient(circle at 30% 30%, #ff8989, #ff2a2a);
+  box-shadow: 0 0 18px rgba(255,60,60,0.8), inset 0 0 6px rgba(0,0,0,0.4);
+}
+
+.switch {
+  margin: 0; padding: 8px 14px;
+  background: #555; color: #eee; border: none; border-radius: 6px; cursor: pointer;
+  box-shadow: 0 2px 0 rgba(0,0,0,0.4);
+}
+.switch:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(0,0,0,0.4); }
+
+.seven-seg {
+  display: grid;
+  grid-template-areas:
+    "a a a"
+    "f . b"
+    "f . b"
+    "g g g"
+    "e . c"
+    "e . c"
+    "d d d";
+  gap: 2px; width: 68px; padding: 6px;
+  background: #1d1f23; border-radius: 8px; box-shadow: inset 0 0 8px rgba(0,0,0,0.6);
+}
+.seg { background: #333; height: 10px; border-radius: 3px; }
+.seg.on { background: #ff2a2a; box-shadow: 0 0 10px rgba(255,42,42,0.8); }
+.a { grid-area: a; } .b { grid-area: b; } .c { grid-area: c; }
+.d { grid-area: d; } .e { grid-area: e; } .f { grid-area: f; } .g { grid-area: g; }
+
+
+
+.seven-seg {
+  position: relative;
+  width: 60px; height: 100px;
+  background: #111;
+  border-radius: 8px;
+  margin: 10px;
+}
+
+/* Base segment style */
+.seg {
+  position: absolute;
+  background: #333;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+.seg.on {
+  background: red;
+  box-shadow: 0 0 12px red;
+}
+
+/* Horizontal segments */
+.a, .d, .g {
+  width: 40px; height: 10px;
+  left: 10px;
+}
+.a { top: 5px; }
+.d { bottom: 5px; }
+.g { top: 45px; }
+
+/* Vertical segments */
+.b, .c, .e, .f {
+  width: 10px; height: 40px;
+}
+.b { right: 5px; top: 10px; }
+.c { right: 5px; bottom: 10px; }
+.f { left: 5px; top: 10px; }
+.e { left: 5px; bottom: 10px; }
+</style>
+
+<div class="seven-seg" id="digit1">
+  <div class="seg a"></div>
+  <div class="seg b"></div>
+  <div class="seg c"></div>
+  <div class="seg d"></div>
+  <div class="seg e"></div>
+  <div class="seg f"></div>
+  <div class="seg g"></div>
+</div>
+
+

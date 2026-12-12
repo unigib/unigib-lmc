@@ -1,0 +1,32 @@
+
+const editor = document.getElementById('editor');
+
+editor.addEventListener('input', () => {
+    const text = editor.innerText;
+    const highlighted = text
+        .replace(/\b(MOV|ADD|SUB|JMP|CMP|INC|DEC)\b/g, '<span class="keyword">$1</span>')
+        .replace(/\b(R[0-9]+)\b/g, '<span class="register">$1</span>');
+    editor.innerHTML = highlighted;
+    placeCaretAtEnd(editor);
+});
+
+function placeCaretAtEnd(el) {
+    const range = document.createRange();
+    const sel = window.getSelection();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    sel.removeAllRanges();
+    sel.addRange(range);
+}
+
+
+
+.keyword {
+    color: #569cd6;
+    font-weight: bold;
+}
+
+.register {
+    color: #c586c0;
+}
+

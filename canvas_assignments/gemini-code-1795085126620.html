@@ -1,0 +1,197 @@
+<div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #222; line-height: 1.6; max-width: 960px; margin: 0 auto;">
+
+  <!-- Header Banner -->
+  <div style="background-color: #00205B; color: #FFFFFF; padding: 24px 30px; border-bottom: 5px solid #FFC72C; border-radius: 6px 6px 0 0;">
+    <div style="font-size: 0.9em; text-transform: uppercase; letter-spacing: 1.5px; color: #FFC72C; font-weight: bold;">
+      University of Gibraltar &bull; School of Business &amp; Digital Technologies
+    </div>
+    <h1 style="margin: 8px 0 4px 0; font-size: 1.8em; color: #FFFFFF;">
+      CSS45102: Introduction to Computers and Operating Systems
+    </h1>
+    <h2 style="margin: 0; font-size: 1.25em; font-weight: normal; color: #E0E6ED;">
+      Assignment A3: Finite State Machines, Subroutines, and Memory-Mapped I/O
+    </h2>
+  </div>
+
+  <!-- Scenario & Brief -->
+  <div style="background-color: #F4F6F9; padding: 20px 25px; border-left: 5px solid #00205B; margin-top: 20px; border-radius: 0 4px 4px 0;">
+    <h3 style="margin-top: 0; color: #00205B;">Scenario: Race Track Start-Grid &amp; Multi-Display Timing Controller</h3>
+    <p style="margin-bottom: 0;">
+      A motorsport circuit is upgrading its pit-wall race control console and has hired you to prototype the embedded control logic using our extended <strong>Little Man Computer (LMC)</strong> architecture (featuring <code>JSR</code> and <code>RET</code> subroutine instructions alongside memory-mapped hardware I/O). The Race Director in the control tower needs a system that responds to physical control switches, executes a synchronized Formula-style 4-LED starting gantry sequence, and drives a multi-digit pit-wall timing board once the lights go out.
+    </p>
+  </div>
+
+  <!-- Memory-Mapped Hardware I/O Specification -->
+  <div style="margin-top: 25px;">
+    <h3 style="color: #00205B; border-bottom: 2px solid #FFC72C; padding-bottom: 5px;">Hardware Architecture &amp; Memory-Mapped I/O Specification</h3>
+    <p>
+      In this extended LMC architecture, mailboxes <code>90</code> through <code>99</code> are reserved for memory-mapped peripheral devices. Interact with hardware directly using <code>LDA</code> (read input) and <code>STA</code> (write output). Keep all program instructions and <code>DAT</code> variables strictly below address <code>90</code>.
+    </p>
+    <table style="width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 0.95em;">
+      <thead>
+        <tr style="background-color: #00205B; color: #FFFFFF; text-align: left;">
+          <th style="padding: 10px; border: 1px solid #CCC; width: 140px;">Mailbox Address</th>
+          <th style="padding: 10px; border: 1px solid #CCC; width: 220px;">Hardware Peripheral</th>
+          <th style="padding: 10px; border: 1px solid #CCC; width: 100px;">Direction</th>
+          <th style="padding: 10px; border: 1px solid #CCC;">Functional Description &amp; Format</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="padding: 10px; border: 1px solid #CCC;"><code>90</code></td>
+          <td style="padding: 10px; border: 1px solid #CCC;"><strong>Main 3-Digit Display</strong></td>
+          <td style="padding: 10px; border: 1px solid #CCC;">Output (<code>STA</code>)</td>
+          <td style="padding: 10px; border: 1px solid #CCC;">3-digit readout (<code>000–999</code>) showing total cumulative race ticks/tenths or session status code.</td>
+        </tr>
+        <tr style="background-color: #F9FAFB;">
+          <td style="padding: 10px; border: 1px solid #CCC;"><code>91</code></td>
+          <td style="padding: 10px; border: 1px solid #CCC;"><strong>2-Digit State Display</strong></td>
+          <td style="padding: 10px; border: 1px solid #CCC;">Output (<code>STA</code>)</td>
+          <td style="padding: 10px; border: 1px solid #CCC;">2-digit readout (<code>00–03</code>) showing the current Finite State Machine (FSM) state number.</td>
+        </tr>
+        <tr>
+          <td style="padding: 10px; border: 1px solid #CCC;"><code>92</code> &amp; <code>93</code></td>
+          <td style="padding: 10px; border: 1px solid #CCC;"><strong>2-Digit Race Clock Displays</strong></td>
+          <td style="padding: 10px; border: 1px solid #CCC;">Output (<code>STA</code>)</td>
+          <td style="padding: 10px; border: 1px solid #CCC;">Paired 2-digit race count-up clock (<code>00–99</code> each): <code>92</code> displays <strong>Minutes</strong> (major ticks) and <code>93</code> displays <strong>Seconds</strong> (<code>00–59</code>, rolling over into <code>92</code>).</td>
+        </tr>
+        <tr style="background-color: #F9FAFB;">
+          <td style="padding: 10px; border: 1px solid #CCC;"><code>94</code></td>
+          <td style="padding: 10px; border: 1px solid #CCC;"><em>Reserved / Unassigned</em></td>
+          <td style="padding: 10px; border: 1px solid #CCC;">&mdash;</td>
+          <td style="padding: 10px; border: 1px solid #CCC;">Reserved I/O boundary; do not allocate instructions or variables here.</td>
+        </tr>
+        <tr>
+          <td style="padding: 10px; border: 1px solid #CCC;"><code>95</code></td>
+          <td style="padding: 10px; border: 1px solid #CCC;"><strong>On/Off Toggle Switch</strong></td>
+          <td style="padding: 10px; border: 1px solid #CCC;">Input (<code>LDA</code>)</td>
+          <td style="padding: 10px; border: 1px solid #CCC;">Maintained switch (<code>1</code> = Track Enabled / Power ON, <code>0</code> = Track Closed / Master Reset).</td>
+        </tr>
+        <tr style="background-color: #F9FAFB;">
+          <td style="padding: 10px; border: 1px solid #CCC;"><code>96</code> (Read)</td>
+          <td style="padding: 10px; border: 1px solid #CCC;"><strong>Momentary Push Switch</strong></td>
+          <td style="padding: 10px; border: 1px solid #CCC;">Input (<code>LDA</code>)</td>
+          <td style="padding: 10px; border: 1px solid #CCC;">Control tower push-button (<code>1</code> while pressed, returns to <code>0</code> on release).</td>
+        </tr>
+        <tr>
+          <td style="padding: 10px; border: 1px solid #CCC;"><code>96</code>, <code>97</code>, <code>98</code>, <code>99</code> (Write)</td>
+          <td style="padding: 10px; border: 1px solid #CCC;"><strong>4 Start-Grid Gantry LEDs</strong></td>
+          <td style="padding: 10px; border: 1px solid #CCC;">Output (<code>STA</code>)</td>
+          <td style="padding: 10px; border: 1px solid #CCC;">Individual discrete LEDs: LED 1 (<code>96</code>), LED 2 (<code>97</code>), LED 3 (<code>98</code>), LED 4 (<code>99</code>). Write <code>1</code> = ON, <code>0</code> = OFF. <em>Note: Address <code>96</code> is shared between reading the momentary switch and writing LED 1.</em></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Task 1 -->
+  <div style="margin-top: 30px; border: 1px solid #D0D7DE; border-radius: 6px; overflow: hidden;">
+    <div style="background-color: #00205B; color: #FFFFFF; padding: 12px 20px;">
+      <h3 style="margin: 0; font-size: 1.15em;">
+        <span style="color: #FFC72C;">Task 1:</span> 4-State Push-Switch Finite State Machine (FSM) <span style="float: right; font-size: 0.9em; background: #FFC72C; color: #00205B; padding: 2px 8px; border-radius: 3px;">30 Marks</span>
+      </h3>
+    </div>
+    <div style="padding: 20px;">
+      <p>
+        Following the state-machine concepts from the Tarnoff course material, build a deterministic <strong>4-State Finite State Machine</strong> controlled by the momentary push switch at <code>96</code> and gated by the master toggle switch at <code>95</code>. Each press-and-release cycle must advance the state by one without skipping while held down.
+      </p>
+      <table style="width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 0.95em;">
+        <thead>
+          <tr style="background-color: #00205B; color: #FFFFFF; text-align: left;">
+            <th style="padding: 10px; border: 1px solid #CCC;">State</th>
+            <th style="padding: 10px; border: 1px solid #CCC;">Mode Name</th>
+            <th style="padding: 10px; border: 1px solid #CCC;">Hardware Output Behavior</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding: 10px; border: 1px solid #CCC; font-weight: bold;">State 0</td>
+            <td style="padding: 10px; border: 1px solid #CCC;"><code>IDLE / STANDBY</code></td>
+            <td style="padding: 10px; border: 1px solid #CCC;">Display <code>00</code> on <code>91</code>. All 4 LEDs (<code>96–99</code>) OFF (<code>0</code>).</td>
+          </tr>
+          <tr style="background-color: #F9FAFB;">
+            <td style="padding: 10px; border: 1px solid #CCC; font-weight: bold;">State 1</td>
+            <td style="padding: 10px; border: 1px solid #CCC;"><code>ARMED / FORMATION</code></td>
+            <td style="padding: 10px; border: 1px solid #CCC;">Display <code>01</code> on <code>91</code>. LED 1 (<code>96</code>) ON (<code>1</code>); LEDs <code>97–99</code> OFF.</td>
+          </tr>
+          <tr>
+            <td style="padding: 10px; border: 1px solid #CCC; font-weight: bold;">State 2</td>
+            <td style="padding: 10px; border: 1px solid #CCC;"><code>RACE ACTIVE</code></td>
+            <td style="padding: 10px; border: 1px solid #CCC;">Display <code>02</code> on <code>91</code>. LEDs 1 &amp; 2 (<code>96</code>, <code>97</code>) ON (<code>1</code>); LEDs <code>98–99</code> OFF.</td>
+          </tr>
+          <tr style="background-color: #F9FAFB;">
+            <td style="padding: 10px; border: 1px solid #CCC; font-weight: bold;">State 3</td>
+            <td style="padding: 10px; border: 1px solid #CCC;"><code>FINISH / HOLD</code></td>
+            <td style="padding: 10px; border: 1px solid #CCC;">Display <code>03</code> on <code>91</code>. All 4 LEDs (<code>96–99</code>) ON (<code>1</code>). Next press wraps back to State 0.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="margin-bottom: 0;">
+        <strong>Deliverable:</strong> Submit <code>task1_fsm.lmc</code> and a state transition diagram showing press/release edge detection and toggle-switch master reset.
+      </p>
+    </div>
+  </div>
+
+  <!-- Task 2 -->
+  <div style="margin-top: 25px; border: 1px solid #D0D7DE; border-radius: 6px; overflow: hidden;">
+    <div style="background-color: #00205B; color: #FFFFFF; padding: 12px 20px;">
+      <h3 style="margin: 0; font-size: 1.15em;">
+        <span style="color: #FFC72C;">Task 2:</span> Full Race Controller (4-LED Countdown &amp; <code>92</code>–<code>93</code> Race Clock) <span style="float: right; font-size: 0.9em; background: #FFC72C; color: #00205B; padding: 2px 8px; border-radius: 3px;">45 Marks</span>
+      </h3>
+    </div>
+    <div style="padding: 20px;">
+      <p>
+        Extend your state machine into the complete <strong>Race Track Start-Grid Controller</strong> using modular subroutines (<code>JSR</code> / <code>RET</code>):
+      </p>
+      <ol>
+        <li><strong>Master Power Gate (Toggle Switch <code>95</code>):</strong> When switch <code>95</code> is OFF (<code>0</code>), clear all LEDs (<code>96–99</code>) and reset all displays (<code>90</code>, <code>91</code>, <code>92</code>, <code>93</code>) to <code>0</code>. When switch <code>95</code> is ON (<code>1</code>), enter <code>IDLE</code> (State <code>00</code> on <code>91</code>).</li>
+        <li><strong>4-LED F1 Start Countdown:</strong> When the Race Director presses and releases momentary switch <code>96</code> in <code>IDLE</code>, enter State <code>01</code> (<code>91</code> = <code>01</code>) and illuminate the gantry lights sequentially using <code>JSR DELAY</code>:
+          <ul>
+            <li>LED 1 ON (<code>STA 96</code>) &rarr; <code>JSR DELAY</code></li>
+            <li>LED 2 ON (<code>STA 97</code>) &rarr; <code>JSR DELAY</code></li>
+            <li>LED 3 ON (<code>STA 98</code>) &rarr; <code>JSR DELAY</code></li>
+            <li>LED 4 ON (<code>STA 99</code>) &rarr; <code>JSR DELAY</code></li>
+            <li><strong>"Lights Out!":</strong> Call <code>JSR CLEAR_LEDS</code> to turn off <code>96–99</code> simultaneously.</li>
+          </ul>
+        </li>
+        <li><strong>Multi-Display Race Count-Up Timer (<code>92</code>, <code>93</code>, and <code>90</code>):</strong> Immediately upon lights-out, transition to <code>RACE ACTIVE</code> (State <code>02</code> on <code>91</code>) and count up continuously:
+          <ul>
+            <li>Increment <strong>Seconds</strong> on 2-digit display <code>93</code> (<code>00</code> to <code>59</code>). When <code>93</code> reaches <code>60</code>, reset <code>93</code> to <code>00</code> and increment <strong>Minutes</strong> on 2-digit display <code>92</code> (<code>00</code> to <code>99</code>).</li>
+            <li>Simultaneously increment total elapsed seconds on the 3-digit display <code>90</code> (<code>000–999</code>).</li>
+          </ul>
+        </li>
+        <li><strong>Race Finish &amp; Reset:</strong> Pressing momentary switch <code>96</code> while racing transitions to <code>FINISH</code> (State <code>03</code> on <code>91</code>), freezing the final time across displays <code>92</code>, <code>93</code>, and <code>90</code>. Pressing <code>96</code> again resets all counters to zero and returns to <code>IDLE</code> (State <code>00</code>).</li>
+      </ol>
+      <p style="margin-bottom: 0;">
+        <strong>Deliverable:</strong> Submit <code>task2_race_controller.lmc</code> with documented subroutine contracts for <code>JSR</code>/<code>RET</code> routines.
+      </p>
+    </div>
+  </div>
+
+  <!-- Task 3 -->
+  <div style="margin-top: 25px; border: 1px solid #D0D7DE; border-radius: 6px; overflow: hidden;">
+    <div style="background-color: #00205B; color: #FFFFFF; padding: 12px 20px;">
+      <h3 style="margin: 0; font-size: 1.15em;">
+        <span style="color: #FFC72C;">Task 3:</span> Extended LMC Memory Map &amp; Architecture Analysis <span style="float: right; font-size: 0.9em; background: #FFC72C; color: #00205B; padding: 2px 8px; border-radius: 3px;">25 Marks</span>
+      </h3>
+    </div>
+    <div style="padding: 20px;">
+      <p>
+        Assemble your <strong>Task 2</strong> code in the simulator and examine all 100 mailboxes (<code>00–99</code>):
+      </p>
+      <ol>
+        <li><strong>Complete Memory Map Diagram (<code>00–99</code>):</strong> Produce a complete visual memory map labeling your Main Program block, Subroutine blocks (<code>DELAY</code>, <code>CLEAR_LEDS</code>, <code>UPDATE_CLOCK</code>), Data variables/constants (<code>DAT</code>), Unallocated RAM, and the Memory-Mapped I/O region (<code>90–99</code>).</li>
+        <li><strong>Instruction &amp; Data Location Analysis:</strong> Select at least <strong>six specific memory locations</strong> (including standard memory instructions, <code>JSR</code>, <code>RET</code>, conditional branches, <code>DAT</code> variables, and memory-mapped I/O writes to <code>92</code>/<code>93</code>/<code>96</code>) and explain:
+          <ul>
+            <li>The numeric machine code (opcode + operand) stored in each selected mailbox.</li>
+            <li>Register transfers (PC, MAR, MDR, ACC) during the Fetch-Decode-Execute cycle, including how <code>JSR</code> saves and <code>RET</code> restores the return address.</li>
+            <li>How address <code>96</code> handles both momentary switch reads (<code>LDA 96</code>) and LED 1 writes (<code>STA 96</code>) without self-modifying code hazards.</li>
+          </ul>
+        </li>
+      </ol>
+      <p style="margin-bottom: 0;">
+        <strong>Deliverable:</strong> Submit <code>task3_memory_map.pdf</code> containing your diagram and architectural write-up.
+      </p>
+    </div>
+  </div>
+
+</div>

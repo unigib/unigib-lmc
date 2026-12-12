@@ -1,0 +1,86 @@
+<div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #222; line-height: 1.5; max-width: 960px; margin: 20px auto;">
+  <div style="background-color: #00205B; color: #FFFFFF; padding: 15px 20px; border-bottom: 4px solid #FFC72C; border-radius: 6px 6px 0 0;">
+    <h3 style="margin: 0; font-size: 1.2em;">CSS45102 Assignment A3 &mdash; Detailed Marking Rubric (100 Marks)</h3>
+  </div>
+
+  <table style="width: 100%; border-collapse: collapse; font-size: 0.9em; border: 1px solid #CCC;">
+    <thead>
+      <tr style="background-color: #00205B; color: #FFFFFF; text-align: left;">
+        <th style="padding: 10px; border: 1px solid #CCC; width: 18%;">Criterion</th>
+        <th style="padding: 10px; border: 1px solid #CCC; width: 22%;">Distinction (80–100%)</th>
+        <th style="padding: 10px; border: 1px solid #CCC; width: 22%;">Merit / Pass (50–79%)</th>
+        <th style="padding: 10px; border: 1px solid #CCC; width: 22%;">Needs Improvement (&lt;50%)</th>
+        <th style="padding: 10px; border: 1px solid #CCC; width: 10%; text-align: center;">Marks</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- Task 1 -->
+      <tr>
+        <td style="padding: 10px; border: 1px solid #CCC; background-color: #F4F6F9;">
+          <strong>Task 1: 4-State FSM &amp; Switch Edge Detection</strong>
+        </td>
+        <td style="padding: 10px; border: 1px solid #CCC;">
+          Cleanly cycles States 0–3 on <code>91</code> with corresponding LEDs (<code>96–99</code>); proper press-and-release edge detection prevents state skipping; toggle switch <code>95</code> cleanly gates/resets system; clear state diagram included.
+        </td>
+        <td style="padding: 10px; border: 1px solid #CCC;">
+          Cycles through 4 states but suffers minor bounce/skipping if held, or toggle switch <code>95</code> reset is incomplete; state diagram is basic or omits release transitions.
+        </td>
+        <td style="padding: 10px; border: 1px solid #CCC;">
+          FSM fails to cycle properly across all 4 states, uses wrong I/O addresses, or lacks edge detection and documentation.
+        </td>
+        <td style="padding: 10px; border: 1px solid #CCC; text-align: center; font-weight: bold;">/ 30</td>
+      </tr>
+
+      <!-- Task 2a -->
+      <tr style="background-color: #F9FAFB;">
+        <td style="padding: 10px; border: 1px solid #CCC; background-color: #F4F6F9;">
+          <strong>Task 2A: 4-LED Countdown &amp; <code>92</code>–<code>93</code> Race Clock</strong>
+        </td>
+        <td style="padding: 10px; border: 1px solid #CCC;">
+          Smooth sequential illumination of LEDs <code>96–99</code> followed by simultaneous lights-out; accurate count-up on <code>93</code> (00–59) rolling over to <code>92</code> (Minutes) and <code>90</code> (Total); clean freeze on finish and reset to <code>00</code>.
+        </td>
+        <td style="padding: 10px; border: 1px solid #CCC;">
+          LED sequence works but lights-out timing is uneven, or clock increments on <code>93</code> without proper 60-second rollover into <code>92</code>; stop/reset works partially.
+        </td>
+        <td style="padding: 10px; border: 1px solid #CCC;">
+          Countdown sequence broken, displays <code>92</code>/<code>93</code> unused or misaddressed, or race timer fails to start/stop reliably.
+        </td>
+        <td style="padding: 10px; border: 1px solid #CCC; text-align: center; font-weight: bold;">/ 30</td>
+      </tr>
+
+      <!-- Task 2b -->
+      <tr>
+        <td style="padding: 10px; border: 1px solid #CCC; background-color: #F4F6F9;">
+          <strong>Task 2B: Modularity (<code>JSR</code> / <code>RET</code>) &amp; Code Quality</strong>
+        </td>
+        <td style="padding: 10px; border: 1px solid #CCC;">
+          Effective, well-structured use of <code>JSR</code> and <code>RET</code> for delays, LED clearing, and clock updates; all code/data safely kept below address <code>90</code>; thorough inline comments.
+        </td>
+        <td style="padding: 10px; border: 1px solid #CCC;">
+          Uses at least one <code>JSR</code>/<code>RET</code> subroutine (e.g., delay) but leaves repetitive code inline; adequate comments.
+        </td>
+        <td style="padding: 10px; border: 1px solid #CCC;">
+          Monolithic spaghetti code with no <code>JSR</code>/<code>RET</code> usage, code/data overflows into <code>90–99</code>, or minimal comments.
+        </td>
+        <td style="padding: 10px; border: 1px solid #CCC; text-align: center; font-weight: bold;">/ 15</td>
+      </tr>
+
+      <!-- Task 3 -->
+      <tr style="background-color: #F9FAFB;">
+        <td style="padding: 10px; border: 1px solid #CCC; background-color: #F4F6F9;">
+          <strong>Task 3: Memory Map (<code>00–99</code>) &amp; Architecture Analysis</strong>
+        </td>
+        <td style="padding: 10px; border: 1px solid #CCC;">
+          Complete, accurate <code>00–99</code> memory map clearly distinguishing code, subroutines, <code>DAT</code>, free RAM, and I/O (<code>90–99</code>); insightful analysis of 6+ addresses covering opcodes, FDE registers, <code>JSR</code>/<code>RET</code> return mechanics, and shared I/O at <code>96</code>.
+        </td>
+        <td style="padding: 10px; border: 1px solid #CCC;">
+          Memory map covers most regions accurately; explains 4–5 addresses with basic opcode/register descriptions but superficial coverage of <code>JSR</code>/<code>RET</code> or shared address <code>96</code>.
+        </td>
+        <td style="padding: 10px; border: 1px solid #CCC;">
+          Incomplete or inaccurate memory map; fewer than 4 addresses analyzed; major misconceptions regarding machine code or FDE cycle.
+        </td>
+        <td style="padding: 10px; border: 1px solid #CCC; text-align: center; font-weight: bold;">/ 25</td>
+      </tr>
+    </tbody>
+  </table>
+</div>

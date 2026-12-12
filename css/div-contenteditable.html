@@ -1,0 +1,92 @@
+
+<div class="editor-container">
+    <div class="line-numbers" id="lineNumbers"></div>
+    <div id="editor" contenteditable="true" class="code-editor"></div>
+</div>
+
+
+
+.editor-container {
+    display: flex;
+    width: 100%;
+    height: 600px;
+    font-family: monospace;
+    background-color: #1e1e1e;
+    border: 1px solid #333;
+    overflow: hidden;
+}
+
+.line-numbers {
+    background-color: #252526;
+    color: #858585;
+    padding: 10px 5px;
+    text-align: right;
+    user-select: none;
+    width: 40px;
+}
+
+.code-editor {
+    flex: 1;
+    padding: 1px;
+    color: #d4d4d4;
+    white-space: pre;
+    overflow: auto;
+    outline: none;
+}
+
+.keyword {
+    color: #569cd6;
+    font-weight: bold;
+}
+
+.register {
+    color: #c586c0;
+}
+
+
+
+const editor = document.getElementById('editor');
+const lineNumbers = document.getElementById('lineNumbers');
+
+// Generate 20 line numbers
+function updateLineNumbers() {
+    const lines = editor.innerText.split('\n').length;
+    let html = '';
+    for (let i = 1; i <= Math.max(lines, 20); i++) {
+        html += i + '<br>';
+    }
+    lineNumbers.innerHTML = html;
+}
+
+// Syntax highlighting
+function highlightSyntax() {
+    const text = editor.innerText;
+    const highlighted = text
+        .replace(/\b(MOV|ADD|SUB|JMP|CMP|INC|DEC)\b/g, '<span class="keyword">$1</span>')
+        .replace(/\b(R[0-9]+)\b/g, '<span class="register">$1</span>');
+    editor.innerHTML = highlighted;
+    placeCaretAtEnd(editor);
+}
+
+function placeCaretAtEnd(el) {
+    const range = document.createRange();
+    const sel = window.getSelection();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    sel.removeAllRanges();
+    sel.addRange(range);
+}
+
+editor.addEventListener('input', () => {
+    updateLineNumbers();
+    highlightSyntax();
+});
+
+// Initialise
+updateLineNumbers();
+
+
+Line numbers on the left, fixed width.
+Assembler syntax highlighting for common instructions and registers.
+Contenteditable for direct typing.
+Starts with 20 lines minimum, expands dynamically as you type.

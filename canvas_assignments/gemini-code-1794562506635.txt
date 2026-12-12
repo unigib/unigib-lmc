@@ -1,0 +1,54 @@
+// ============================================================================
+// Module: CSS45102 - Introduction to Computers and Operating Systems
+// File:   task1_blink.lcm
+// Desc:   Toggles the virtual LED ON and OFF 5 times using a software
+//         busy-wait delay loop.
+// ============================================================================
+
+START    LDA BLINKS     // Load total number of blink cycles (5)
+         STA COUNT      // Initialize loop counter
+
+LOOP     LDA COUNT      // Check remaining blink cycles
+         BRZ DONE       // If COUNT == 0, exit loop and halt
+
+         // --- Turn LED ON ---
+         LDA ONE        // Load 1 (ON signal)
+         OUT            // Send ON signal to LED output interface
+
+         // --- Delay (LED ON state) ---
+         LDA DELAY_VAL  // Load initial delay counter value
+         STA TIMER      // Store into active timer variable
+DELAY1   LDA TIMER      // Load current timer value
+         BRZ LED_OFF    // When timer reaches 0, proceed to turn LED OFF
+         SUB ONE        // Decrement timer by 1
+         STA TIMER      // Save updated timer
+         BRA DELAY1     // Repeat delay loop
+
+         // --- Turn LED OFF ---
+LED_OFF  LDA ZERO       // Load 0 (OFF signal)
+         OUT            // Send OFF signal to LED output interface
+
+         // --- Delay (LED OFF state) ---
+         LDA DELAY_VAL  // Reload initial delay counter value
+         STA TIMER      // Store into active timer variable
+DELAY2   LDA TIMER      // Load current timer value
+         BRZ NEXT_CYCLE // When timer reaches 0, complete this blink cycle
+         SUB ONE        // Decrement timer by 1
+         STA TIMER      // Save updated timer
+         BRA DELAY2     // Repeat delay loop
+
+         // --- Decrement Blink Counter & Loop ---
+NEXT_CYCLE LDA COUNT    // Load remaining blink count
+         SUB ONE        // Decrement by 1
+         STA COUNT      // Save updated count
+         BRA LOOP       // Start next blink cycle
+
+DONE     HLT            // Halt execution
+
+// --- Data & Constants ---
+ZERO      DAT 0         // Constant 0 (LED OFF)
+ONE       DAT 1         // Constant 1 (LED ON / Decrement step)
+BLINKS    DAT 5         // Number of blink cycles to perform
+DELAY_VAL DAT 15        // Delay duration (adjust higher/lower for clock speed)
+COUNT     DAT 0         // Active blink cycle counter
+TIMER     DAT 0         // Active software delay timer

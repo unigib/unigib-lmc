@@ -1,0 +1,117 @@
+// ============================================================================
+// Module: CSS45102 - Introduction to Computers and Operating Systems
+// File:   task2_stack_func.lcm
+// Desc:   Implements a LIFO stack (mailboxes 80-89) with a Stack Pointer (SP)
+//         using self-modifying STA/LDA instructions, and calls a subroutine
+//         to compute (Last - Second) + First.
+// ============================================================================
+
+// --- MAIN ROUTINE ---
+MAIN     INP            // Read First number from user
+         STA TEMP_VAL   // Save value to be pushed
+         LDA RET1       // Load return instruction (BRA PUSH_2)
+         STA PUSH_RET   // Set subroutine return vector
+         BRA PUSH       // Call PUSH(First) -> stored at Stack[80], SP becomes 81
+
+PUSH_2   INP            // Read Second number from user
+         STA TEMP_VAL   // Save value to be pushed
+         LDA RET2       // Load return instruction (BRA PUSH_3)
+         STA PUSH_RET   // Set subroutine return vector
+         BRA PUSH       // Call PUSH(Second) -> stored at Stack[81], SP becomes 82
+
+PUSH_3   INP            // Read Last (Third) number from user
+         STA TEMP_VAL   // Save value to be pushed
+         LDA RET3       // Load return instruction (BRA CALL_FN)
+         STA PUSH_RET   // Set subroutine return vector
+         BRA PUSH       // Call PUSH(Last) -> stored at Stack[82], SP becomes 83
+
+CALL_FN  BRA CALC_FUNC  // Call function to compute (Last - Second) + First
+
+FN_DONE  LDA RET4       // Load return instruction (BRA FINISH)
+         STA POP_RET    // Set subroutine return vector
+         BRA POP        // Call POP() -> retrieves final result into Accumulator
+
+FINISH   OUT            // Output final result
+         HLT            // Halt program
+
+// ============================================================================
+// SUBROUTINE: CALC_FUNC
+// Pops 3 items in LIFO order: Last, then Second, then First.
+// Computes (Last - Second) + First and pushes result back onto stack.
+// ============================================================================
+CALC_FUNC LDA FN_RET1   // Set return vector for first POP
+         STA POP_RET
+         BRA POP        // POP Last (from Stack[82], SP becomes 82)
+FN_STEP1 STA VAR_LAST   // Store Last
+
+         LDA FN_RET2    // Set return vector for second POP
+         STA POP_RET
+         BRA POP        // POP Second (from Stack[81], SP becomes 81)
+FN_STEP2 STA VAR_SECOND // Store Second
+
+         LDA FN_RET3    // Set return vector for third POP
+         STA POP_RET
+         BRA POP        // POP First (from Stack[80], SP becomes 80)
+FN_STEP3 STA VAR_FIRST  // Store First
+
+         // Evaluate (Last - Second) + First
+         LDA VAR_LAST
+         SUB VAR_SECOND
+         ADD VAR_FIRST
+         STA TEMP_VAL   // Place result in TEMP_VAL for pushing
+
+         LDA FN_RET4    // Set return vector for PUSH
+         STA PUSH_RET
+         BRA PUSH       // PUSH result onto Stack[80], SP becomes 81
+
+FN_STEP4 BRA FN_DONE    // Return to main routine
+
+// ============================================================================
+// SUBROUTINE: PUSH
+// Writes TEMP_VAL to address pointed to by SP, then increments SP.
+// ============================================================================
+PUSH     LDA OP_STA     // Load base opcode 300 (STA 00)
+         ADD SP         // Add SP (e.g., 300 + 80 = 380 -> STA 80)
+         STA DO_STA     // Self-modify the instruction at label DO_STA
+         LDA TEMP_VAL   // Load value to push into Accumulator
+DO_STA   DAT 000        // [Self-Modified] Executes STA <SP>
+         LDA SP         // Load current Stack Pointer
+         ADD ONE        // Increment SP (SP = SP + 1)
+         STA SP         // Save updated SP
+PUSH_RET DAT 000        // [Self-Modified] Return jump to caller
+
+// ============================================================================
+// SUBROUTINE: POP
+// Decrements SP, then loads value at address pointed to by SP into Accumulator.
+// ============================================================================
+POP      LDA SP         // Load current Stack Pointer
+         SUB ONE        // Decrement SP (SP = SP - 1)
+         STA SP         // Save updated SP
+         LDA OP_LDA     // Load base opcode 500 (LDA 00)
+         ADD SP         // Add SP (e.g., 500 + 82 = 582 -> LDA 82)
+         STA DO_LDA     // Self-modify the instruction at label DO_LDA
+DO_LDA   DAT 000        // [Self-Modified] Executes LDA <SP> into Accumulator
+POP_RET  DAT 000        // [Self-Modified] Return jump to caller
+
+// ============================================================================
+// DATA, CONSTANTS & RETURN VECTORS
+// ============================================================================
+SP       DAT 80         // Stack Pointer initialized to base of stack (Mailbox 80)
+ONE      DAT 1          // Constant 1
+OP_STA   DAT 300        // Base machine code for STA (3xx)
+OP_LDA   DAT 500        // Base machine code for LDA (5xx)
+
+TEMP_VAL DAT 0          // Argument passing register for PUSH
+VAR_FIRST  DAT 0        // Local variable: First input
+VAR_SECOND DAT 0        // Local variable: Second input
+VAR_LAST   DAT 0        // Local variable: Last input
+
+// Pre-assembled return jump instructions (6xx = BRA xx)
+RET1     BRA PUSH_2
+RET2     BRA PUSH_3
+RET3     BRA CALL_FN
+RET4     BRA FINISH
+FN_RET1  BRA FN_STEP1
+FN_RET2  BRA FN_STEP2
+FN_RET3  BRA FN_STEP3
+FN_RET4  BRA FN_STEP4

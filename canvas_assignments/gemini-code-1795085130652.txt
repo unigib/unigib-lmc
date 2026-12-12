@@ -1,0 +1,85 @@
+// ============================================================================
+// CSS45102 Assignment A3 - Task 1 Reference Solution
+// 4-State Push-Switch Finite State Machine (FSM)
+// I/O Map: 91 = State Display, 95 = Master Toggle, 96 = Switch (In) / LED1 (Out)
+//          97 = LED2, 98 = LED3, 99 = LED4
+// ============================================================================
+
+START   LDA 95          // Read Master On/Off Toggle Switch (95)
+        BRZ RESET       // If switch == 0 (OFF), force reset to State 0
+
+        LDA STATE       // Load current FSM state (0..3)
+        STA 91          // Display current state on 2-digit display 91
+
+        // Decode State to set LEDs (96-99)
+        LDA STATE
+        BRZ OUT_S0      // State 0?
+        SUB ONE
+        BRZ OUT_S1      // State 1?
+        SUB ONE
+        BRZ OUT_S2      // State 2?
+        BRA OUT_S3      // Otherwise State 3
+
+OUT_S0  JSR ALL_OFF     // State 0: All LEDs OFF
+        BRA POLL_SW
+
+OUT_S1  JSR ALL_OFF     // State 1: LED 1 ON only
+        LDA ONE
+        STA 96
+        BRA POLL_SW
+
+OUT_S2  JSR ALL_OFF     // State 2: LED 1 & LED 2 ON
+        LDA ONE
+        STA 96
+        STA 97
+        BRA POLL_SW
+
+OUT_S3  LDA ONE         // State 3: All 4 LEDs ON
+        STA 96
+        STA 97
+        STA 98
+        STA 99
+
+        // Edge-Detected Momentary Switch Polling (Address 96)
+POLL_SW LDA 95          // Check if Master Toggle was turned OFF while waiting
+        BRZ RESET
+        LDA 96          // Read momentary push switch (1 = pressed, 0 = open)
+        BRZ POLL_SW     // Loop until button is pressed
+
+WAIT_RL LDA 95          // Check Master Toggle during hold
+        BRZ RESET
+        LDA 96          // Wait for button release (prevents state skipping)
+        BRZ NEXT_ST     // Released (0) -> advance state
+        BRA WAIT_RL
+
+NEXT_ST LDA STATE       // Increment state modulo 4
+        ADD ONE
+        SUB FOUR
+        BRZ WRAP_0      // If state == 4, wrap to 0
+        ADD FOUR        // Restore incremented state (1, 2, or 3)
+        STA STATE
+        BRA START
+
+WRAP_0  LDA ZERO
+        STA STATE
+        BRA START
+
+RESET   LDA ZERO
+        STA STATE
+        STA 91
+        JSR ALL_OFF
+        BRA START
+
+// --- Subroutine: Turn off all 4 gantry LEDs ---
+ALL_OFF LDA ZERO
+        STA 96
+        STA 97
+        STA 98
+        STA 99
+        RET
+
+// --- Data & Constants ---
+STATE   DAT 0
+ZERO    DAT 0
+ONE     DAT 1
+FOUR    DAT 4

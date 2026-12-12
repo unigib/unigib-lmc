@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+  <style data-merge-styles="true"></style>
+
+  <title>Little Man Computer - LMC/CPU Simulator</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/bb.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.3.0/css/font-awesome.css">
+  <script src="/ace-custom/src-noconflict/ace.js" type="text/javascript" charset="utf-8"></script>
+  <!-- load ace -->
+  <script src="/ace-custom/src-noconflict/ace.js"></script>
+  <!-- load ace language tools -->
+  <script src="/ace-custom/src-noconflict/ext-language_tools.js"></script>
+
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.0.2/jquery.min.js"></script>
+  <script src="https://ajax.googleapis.com/ajax/libs/jqueryui/1.10.3/jquery-ui.min.js"></script>
+  <script src="https://ajax.aspnetcdn.com/ajax/knockout/knockout-2.2.1.js"></script>
+  <script src="js/sevenSeg.js"></script>
+  <!-- load AWS Amplfy Auth -->
+
+
+
+<body>
+  <!--  -->
+  <section class="layout">
+    <div class="header">
+      <a class="brand-link" href="https://www.unigib.edu.gi/" target="_blank" rel="noopener noreferrer"
+        aria-label="University of Gibraltar website">
+        <img class="brand-logo" src="./images/university-of-gibraltar.png" alt="University of Gibraltar">
+      </a>
+      <div class="brand-copy">
+        <div class="brand-university">University of Gibraltar</div>
+        <div class="h1">Little Man Computer (LMC) CPU Simulator</div>
+      </div>
+    </div>
+
+    <div class="main">
+
+      <div id="codeWrapper">
+        Program<br>
+        <button class="myButton" onclick="load();">Load into RAM</button>
+        <button class="myButtonRed" onclick="load(); run();">Run Program</button>
+        <button class="myButtonRed" onclick="dump(); ">Dump State</button>
+
+        <div class="editor-container">
+
+          <div id="ace-editor-id" class="code-editor"><!-- beautify ignore:start -->; Test Hardware and loop
+
+        INP ; Enter Start
+        STA 90
+        STA 99
+        INP ; Step
+        STA step
+        LDA 90        
+loop:   STA 91        
+        STA 92
+        STA 93
+        SUB step
+        STA 99
+        BRZ end        
+        BRP loop
+end:    OUT
+        HLT
+
+step DAT 20<!-- beautify ignore:end -->
+          </div>
+
+        </div>
+
+        <div class="program-controls">
+          <select id="files" class="fileSelector">
+            <option value="1">Adding 2 inputs</option>
+            <option value="2">Max of 2 inputs</option>
+            <option value="3" selected="">Count down timer</option>
+            <option value="4">Multiplying 2 inputs</option>
+            <option value="5">Triangular Numbers</option>
+            <option value="6">Factorial of...</option>
+            <option value="7">Immediate Addressing</option>
+            <option value="8">Indirect Addressing</option>
+            <option value="9">Hardware Controller</option>
+            <option value="10">Count up to input</option>
+            <option value="11">Borja's count-up timer</option>
+            <option value="12">LMCStack</option>
+            <option value="13">Subroutine calls</option>
+            <option value="14">Watch the return stack</option>
+            <option value="15">Accumulator stack (PHA / PLA)</option>
+            <option value="16">Momentary button and LED</option>
+            <option value="100">External File</option>
+          </select>
+          <button class="myButton" onclick="selectProgram();">Load</button>
+          <button id="downloadBtn" class="myButton">Save</button>
+          <input type="file" id="fileSelect" class="fileSelect" accept=".lmc,.txt">
+        </div>
+
+      </div> <!-- codeWrapper -->
+
+      <div id=CPUWrapper>
+        Central Processing Unit
+        <div id="CPU">
+          Program Counter: <input type="text" id="pc" value="00">&nbsp;<button class="myButtonRed"
+            style="float: right; padding:6px 8px; margin-right:4px;" onclick="step();"
+            title="Run next FDE Cycle/instruction"><i class="fa fa-step-forward"></i></button><button
+            class="myButtonRed" style="float: right; padding:6px 8px; margin-right:4px;" onclick="pause();"
+            id="pausebtn" title="Run/Pause"><i class="fa fa-play"></i></button><br />
+          MAR: <input type="text" id="mar" value="00"> - MDR: <input type="text" id="mdr" value="00"><br />
+          CIR: <input type="text" id="cir" value="00"><br />
+          Accumulator: <input type="text" id="acc" value="00"><br />
+          Return stack: <span id="returnStackDepth">0</span>/100
+          <button type="button" class="myButton stack-view-button" onclick="showReturnStack()" title="View both stacks">View</button><br />
+          <br />Clock Speed:<br />
+          <input type="range" id="clock" min="10" max="200">
+        </div>
+
+        <div class="infoButtons">
+          <button class="myButton" onclick="document.getElementById('linkPopup').style.display = 'block';">LMC Lookup Table</button>
+          <button class="myButton" onclick="document.getElementById('linkPopup2').style.display = 'block';">About LMC</button>
+        </div>
+      </div>
+
+
+      <div id="RAMWrapper">
+        <div class="ram-memory">
+          <div class="ram-heading">Random Access Memory</div>
+          <div class="ram-legend" aria-label="RAM cell types">
+            <span><span class="ram-legend-swatch ram-code-swatch"></span>Instruction</span>
+            <span><span class="ram-legend-swatch ram-data-swatch"></span>Data (DAT)</span>
+            <span><span class="ram-legend-swatch ram-active-swatch"></span>Current instruction</span>
+          </div>
+          <table id="RAM">
+            <tbody>
+              <tr>
+                <td>00<input id="cell_0" type="text" value="000"></td>
+                <td>01<input id="cell_1" type="text" value="000"></td>
+                <td>02<input id="cell_2" type="text" value="000"></td>
+                <td>03<input id="cell_3" type="text" value="000"></td>
+                <td>04<input id="cell_4" type="text" value="000"></td>
+                <td>05<input id="cell_5" type="text" value="000"></td>
+                <td>06<input id="cell_6" type="text" value="000"></td>
+                <td>07<input id="cell_7" type="text" value="000"></td>
+                <td>08<input id="cell_8" type="text" value="000"></td>
+                <td>09<input id="cell_9" type="text" value="000"></td>
+              </tr>
+              <tr>
+                <td>10<input id="cell_10" type="text" value="000"></td>
+                <td>11<input id="cell_11" type="text" value="000"></td>
+                <td>12<input id="cell_12" type="text" value="000"></td>
+                <td>13<input id="cell_13" type="text" value="000"></td>
+                <td>14<input id="cell_14" type="text" value="000"></td>
+                <td>15<input id="cell_15" type="text" value="000"></td>
+                <td>16<input id="cell_16" type="text" value="000"></td>
+                <td>17<input id="cell_17" type="text" value="000"></td>
+                <td>18<input id="cell_18" type="text" value="000"></td>
+                <td>19<input id="cell_19" type="text" value="000"></td>
+              </tr>
+              <tr>
+                <td>20<input id="cell_20" type="text" value="000"></td>
+                <td>21<input id="cell_21" type="text" value="000"></td>
+                <td>22<input id="cell_22" type="text" value="000"></td>
+                <td>23<input id="cell_23" type="text" value="000"></td>
+                <td>24<input id="cell_24" type="text" value="000"></td>
+                <td>25<input id="cell_25" type="text" value="000"></td>
+                <td>26<input id="cell_26" type="text" value="000"></td>
+                <td>27<input id="cell_27" type="text" value="000"></td>
+                <td>28<input id="cell_28" type="text" value="000"></td>
+                <td>29<input id="cell_29" type="text" value="000"></td>
+              </tr>
+              <tr>
+                <td>30<input id="cell_30" type="text" value="000"></td>
+                <td>31<input id="cell_31" type="text" value="000"></td>
+                <td>32<input id="cell_32" type="text" value="000"></td>
+                <td>33<input id="cell_33" type="text" value="000"></td>
+                <td>34<input id="cell_34" type="text" value="000"></td>
+                <td>35<input id="cell_35" type="text" value="000"></td>
+                <td>36<input id="cell_36" type="text" value="000"></td>
+                <td>37<input id="cell_37" type="text" value="000"></td>
+                <td>38<input id="cell_38" type="text" value="000"></td>
+                <td>39<input id="cell_39" type="text" value="000"></td>
+              </tr>
+              <tr>
+                <td>40<input id="cell_40" type="text" value="000"></td>
+                <td>41<input id="cell_41" type="text" value="000"></td>
+                <td>42<input id="cell_42" type="text" value="000"></td>
+                <td>43<input id="cell_43" type="text" value="000"></td>
+                <td>44<input id="cell_44" type="text" value="000"></td>
+                <td>45<input id="cell_45" type="text" value="000"></td>
+                <td>46<input id="cell_46" type="text" value="000"></td>
+                <td>47<input id="cell_47" type="text" value="000"></td>
+                <td>48<input id="cell_48" type="text" value="000"></td>
+                <td>49<input id="cell_49" type="text" value="000"></td>
+              </tr>
+              <tr>
+                <td>50<input id="cell_50" type="text" value="000"></td>
+                <td>51<input id="cell_51" type="text" value="000"></td>
+                <td>52<input id="cell_52" type="text" value="000"></td>
+                <td>53<input id="cell_53" type="text" value="000"></td>
+                <td>54<input id="cell_54" type="text" value="000"></td>
+                <td>55<input id="cell_55" type="text" value="000"></td>
+                <td>56<input id="cell_56" type="text" value="000"></td>
+                <td>57<input id="cell_57" type="text" value="000"></td>
+                <td>58<input id="cell_58" type="text" value="000"></td>
+                <td>59<input id="cell_59" type="text" value="000"></td>
+              </tr>
+              <tr>
+                <td>60<input id="cell_60" type="text" value="000"></td>
+                <td>61<input id="cell_61" type="text" value="000"></td>
+                <td>62<input id="cell_62" type="text" value="000"></td>
+                <td>63<input id="cell_63" type="text" value="000"></td>
+                <td>64<input id="cell_64" type="text" value="000"></td>
+                <td>65<input id="cell_65" type="text" value="000"></td>
+                <td>66<input id="cell_66" type="text" value="000"></td>
+                <td>67<input id="cell_67" type="text" value="000"></td>
+                <td>68<input id="cell_68" type="text" value="000"></td>
+                <td>69<input id="cell_69" type="text" value="000"></td>
+              </tr>
+              <tr>
+                <td>70<input id="cell_70" type="text" value="000"></td>
+                <td>71<input id="cell_71" type="text" value="000"></td>
+                <td>72<input id="cell_72" type="text" value="000"></td>
+                <td>73<input id="cell_73" type="text" value="000"></td>
+                <td>74<input id="cell_74" type="text" value="000"></td>
+                <td>75<input id="cell_75" type="text" value="000"></td>
+                <td>76<input id="cell_76" type="text" value="000"></td>
+                <td>77<input id="cell_77" type="text" value="000"></td>
+                <td>78<input id="cell_78" type="text" value="000"></td>
+                <td>79<input id="cell_79" type="text" value="000"></td>
+              </tr>
+              <tr>
+                <td>80<input id="cell_80" type="text" value="000"></td>
+                <td>81<input id="cell_81" type="text" value="000"></td>
+                <td>82<input id="cell_82" type="text" value="000"></td>
+                <td>83<input id="cell_83" type="text" value="000"></td>
+                <td>84<input id="cell_84" type="text" value="000"></td>
+                <td>85<input id="cell_85" type="text" value="000"></td>
+                <td>86<input id="cell_86" type="text" value="000"></td>
+                <td>87<input id="cell_87" type="text" value="000"></td>
+                <td>88<input id="cell_88" type="text" value="000"></td>
+                <td>89<input id="cell_89" type="text" value="000"></td>
+              </tr>
+              <tr>
+                <td>90<input id="cell_90" type="text" value="000"></td>
+                <td>91<input id="cell_91" type="text" value="000"></td>
+                <td>92<input id="cell_92" type="text" value="000"></td>
+                <td>93<input id="cell_93" type="text" value="000"></td>
+                <td>94<input id="cell_94" type="text" value="000"></td>
+                <td>95<input id="cell_95" type="text" value="000"></td>
+                <td>96<input id="cell_96" type="text" value="000"></td>
+                <td>97<input id="cell_97" type="text" value="000"></td>
+                <td>98<input id="cell_98" type="text" value="000"></td>
+                <td>99<input id="cell_99" type="text" value="000"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <aside class="hardware-panel" aria-label="Hardware controller connected to RAM">
+          <div class="hardware-heading">Hardware Controller</div>
+          <div class="hardware-addresses">IN: RAM 90 · OUT: RAM 91 · Displays: RAM 92-93 · Switches: RAM 94-95 · LEDs: RAM 96-99</div>
+          <div class="breadboard">
+            <div class="hardware-device input-device">
+              <div class="hardware-device-label">IN / RAM 90</div>
+              <form id="hardwareInputForm" class="hardware-input-form">
+                <label class="sr-only" for="hardwareInput">Number for the next INP instruction</label>
+                <input id="hardwareInput" type="number" min="-999" max="999" step="1" required autocomplete="off">
+                <button type="submit" class="myButton">Enter</button>
+              </form>
+              <div id="segment-90" class="hardware-segment segment-three"></div>
+            </div>
+
+            <div class="hardware-device">
+              <div class="hardware-device-label">OUT / RAM 91</div>
+              <div id="segment-91" class="hardware-segment segment-three"></div>
+            </div>
+
+            <div class="hardware-device">
+              <div class="hardware-device-label">RAM 92</div>
+              <div id="segment-92" class="hardware-segment segment-two"></div>
+            </div>
+
+            <div class="hardware-device">
+              <div class="hardware-device-label">RAM 93</div>
+              <div id="segment-93" class="hardware-segment segment-two"></div>
+            </div>
+
+            <div class="led-group">
+              <div class="led-cell">
+                <div class="led red" id="led-99"></div>
+                <div class="label">99</div>
+              </div>
+              <div class="led-cell">
+                <div class="led green" id="led-98"></div>
+                <div class="label">98</div>
+              </div>
+              <div class="led-cell">
+                <div class="led amber" id="led-97"></div>
+                <div class="label">97</div>
+              </div>
+              <div class="led-cell">
+                <div class="led blue" id="led-96"></div>
+                <div class="label">96</div>
+              </div>
+            </div>
+
+            <div class="hardware-inputs">
+              <div class="hardware-switch">
+                <span class="switch-direction">ON</span>
+                <label class="switch vertical-switch">
+                  <input type="checkbox" id="toggleSwitch" aria-label="Toggle hardware input">
+                  <span class="slider"></span>
+                </label>
+                <span id="statusText" class="status">OFF</span>
+                <div class="label2">RAM 95</div>
+              </div>
+              <div class="hardware-switch">
+                <button type="button" id="momentarySwitch" class="momentary-switch"
+                  aria-label="Momentary hardware input, RAM 94">PUSH</button>
+                <span class="status status-placeholder" aria-hidden="true">OFF</span>
+                <div class="label2">RAM 94</div>
+              </div>
+            </div>
+          </div>
+          <div id="hardwareInputStatus" class="hardware-input-status" role="status" aria-live="polite">Enter a value for the next INP instruction.</div>
+        </aside>
+      </div>
+
+      <!-- FDE feed -->
+      <div id="logWrapper">
+        Current FDE
+
+        <div id="liveFeed"></div>
+      </div>
+    </div>
+
+
+
+    <div class="footer">
+
+      <div id="footer">LMC Simulator - Inside the CPU - FDE Cycle - <a href="https://www.unigib.edu.gi/"
+          target="_blank">©
+          Gibraltar University</a>
+      </div>
+
+    </div>
+
+  </section> <!-- End of the main section fot LMC main items-->
+
+  <dialog id="returnStackDialog" aria-labelledby="returnStackTitle">
+    <h4 id="returnStackTitle">Stacks</h4>
+    <p>Entries are shown bottom to top (last-in, first-out). Pointers indicate the next free slot.</p>
+    <div class="stack-frames">
+      <section class="stack-frame" aria-labelledby="returnStackHeading">
+        <h4 id="returnStackHeading">Return stack</h4>
+        <p>Pointer: <strong id="returnStackPointer">0</strong>/100</p>
+        <div id="returnStackContents" class="stack-contents">Empty</div>
+      </section>
+      <section class="stack-frame" aria-labelledby="accumulatorStackHeading">
+        <h4 id="accumulatorStackHeading">Accumulator stack</h4>
+        <p>Pointer: <strong id="accumulatorStackPointer">0</strong>/100</p>
+        <div id="accumulatorStackContents" class="stack-contents">Empty</div>
+      </section>
+    </div>
+    <button type="button" class="myButton" onclick="document.getElementById('returnStackDialog').close()">Close</button>
+  </dialog>
+
+  <div id="linkPopup2">
+    <span class="close"><A href="#"
+        onclick="Javascript: document.getElementById('linkPopup2').style.display = 'none'; return false;">X
+        Close</A></span>
+    <h4>About this LMC/CPU Simulator</h4>
+    <p>This LMC simulator is based on the Little Man Computer (LMC) model of a computer, created by Dr. Stuart
+      Madnick
+      in 1965. LMC is generally used for educational purposes as it models a simple Von Neumann architecture
+      computer
+      which has all of the basic features of a modern computer. It is programmed using assembly code. You can find
+      out
+      more about this model on this <a href="https://en.wikipedia.org/wiki/Little_man_computer"
+        target="_blank">wikipedia page</a>.
+      This version was based on the version at 101computing.net. It includes a new editor based on the Ace Editor
+      and has syntax highlighting. We also include a new hardware device controller concept which allows LEDs, seven
+      segment
+      displays and a toggle switch mapped to individual memory locations further enhancing the nature of a small
+      computer
+    </p>
+
+    </p>
+    <p><a class="myButton" href="https://github.com/unigib/lmc-unigib#readme" target="_blank"
+        rel="noopener noreferrer">Student README on GitHub</a></p>
+  </div>
+  <div id="linkPopup">
+    <span class="close"><A href="#"
+        onclick="Javascript: document.getElementById('linkPopup').style.display = 'none'; return false;">X
+        Close</A></span>
+    <h4>LMC Instruction Set</h4>
+    <p><em>Note that in the following table “xx” refers to a memory address (aka mailbox) in the RAM. The online LMC
+        simulator has 100 different mailboxes in the RAM ranging from 00 to 99.</em></p>
+    <table class="alternateTable">
+      <tbody>
+        <tr>
+          <td><b>Mnemonic</b></td>
+          <td><b>Name</b></td>
+          <td><b>Description</b></td>
+          <td><b>Op Code</b></td>
+        </tr>
+        <tr>
+          <td>INP</td>
+          <td>INPUT</td>
+          <td>Read the queued hardware input at RAM 90 into the accumulator.</td>
+          <td>901</td>
+        </tr>
+        <tr>
+          <td>OUT</td>
+          <td>OUTPUT</td>
+          <td>Write the accumulator to RAM 91 and its three-digit display.</td>
+          <td>902</td>
+        </tr>
+        <tr>
+          <td>LDA</td>
+          <td>LOAD</td>
+          <td>Load the Accumulator with the contents of the memory address given.</td>
+          <td>5xx</td>
+        </tr>
+        <tr>
+          <td>STA</td>
+          <td>STORE</td>
+          <td>Store the value in the Accumulator in the memory address given.</td>
+          <td>3xx</td>
+        </tr>
+        <tr>
+          <td>ADD</td>
+          <td>ADD</td>
+          <td>Add the contents of the memory address to the Accumulator</td>
+          <td>1xx</td>
+        </tr>
+        <tr>
+          <td>SUB</td>
+          <td>SUBTRACT</td>
+          <td>Subtract the contents of the memory address from the Accumulator </td>
+          <td>2xx</td>
+        </tr>
+        <tr>
+          <td>BRP</td>
+          <td>BRANCH IF POSITIVE</td>
+          <td>Branch/Jump to the address given if the Accumulator is zero or positive.</td>
+          <td>8xx</td>
+        </tr>
+        <tr>
+          <td>BRZ</td>
+          <td>BRANCH IF ZERO</td>
+          <td>Branch/Jump to the address given if the Accumulator is zero.</td>
+          <td>7xx</td>
+        </tr>
+        <tr>
+          <td>BRA</td>
+          <td>BRANCH ALWAYS</td>
+          <td>Branch/Jump to the address given.</td>
+          <td>6xx</td>
+        </tr>
+        <tr>
+          <td>JSR</td>
+          <td>JUMP TO SUBROUTINE</td>
+          <td>Save the next address on the separate return stack and jump to the given address.</td>
+          <td>4xx</td>
+        </tr>
+        <tr>
+          <td>RET</td>
+          <td>RETURN</td>
+          <td>Pop a return address from the stack and continue execution there.</td>
+          <td>903</td>
+        </tr>
+        <tr>
+          <td>PHA</td>
+          <td>PUSH ACCUMULATOR</td>
+          <td>Push the accumulator value onto the separate accumulator stack.</td>
+          <td>904</td>
+        </tr>
+        <tr>
+          <td>PLA</td>
+          <td>PULL ACCUMULATOR</td>
+          <td>Pop the accumulator stack into the accumulator.</td>
+          <td>905</td>
+        </tr>
+        <tr>
+          <td>HLT</td>
+          <td>HALT</td>
+          <td>Stop the code</td>
+          <td>000</td>
+        </tr>
+        <tr>
+          <td>DAT</td>
+          <td>DATA LOCATION</td>
+          <td>Used to associate a label to a free memory address. An optional value can also be used to be stored at
+            the
+            memory address.</td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+
+  </div>
+
+
+
+  <div style="display: none;">
+    <div id="code1"><!-- beautify ignore:start -->; Adding two numbers
+      INP
+      STA num1
+      INP
+      ADD num1
+      OUT
+      HLT
+
+num1 DAT<!-- beautify ignore:end -->
+    </div>
+    <div id="code2"><!-- beautify ignore:start -->; Max of two inputs
+      INP
+      STA num1
+      INP
+      STA num2
+      SUB num1
+      BRP pos
+      LDA num1
+      OUT
+      BRA exit
+pos:  LDA num2
+      OUT
+exit: HLT
+
+num1 DAT
+num2 DAT<!-- beautify ignore:end -->
+    </div>
+    <div id="code3"><!-- beautify ignore:start -->; Count down timer
+      INP
+loop: OUT
+      STA count
+      SUB one
+      STA count
+      BRP loop
+      HLT
+
+one DAT 1
+count DAT<!-- beautify ignore:end -->
+    </div>
+    <div id="code4"><!-- beautify ignore:start -->; Multiply two inputs
+      INP
+      STA NUM1
+      INP
+      STA NUM2
+LOOP: LDA TOTAL
+      ADD NUM1
+      STA TOTAL
+      LDA NUM2
+      SUB ONE
+      STA NUM2
+      BRP LOOP
+      LDA TOTAL
+      SUB NUM1
+      STA TOTAL
+      OUT
+      HLT
+
+NUM1 DAT
+NUM2 DAT
+ONE DAT 1
+TOTAL DAT 0<!-- beautify ignore:end -->
+    </div>
+    <div id="code5"><!-- beautify ignore:start --> ; Triangular Numbers
+loop: LDA number
+      ADD counter
+      OUT
+      STA number
+      LDA counter
+      ADD one
+      STA counter
+      LDA ten
+      SUB counter
+      BRP loop
+      HLT
+
+counter DAT 1
+number DAT 0
+one DAT 1
+ten DAT 10<!-- beautify ignore:end -->
+    </div>
+    <div id="code6"><!-- beautify ignore:start --> 
+      INP
+      STA final
+      BRZ onev
+      SUB one
+      STA iteration
+      STA counter
+      LDA final
+      STA num
+mult: LDA iteration
+      BRZ end
+      SUB one
+      BRZ end
+      LDA final
+      ADD num
+      STA final
+      LDA counter
+      SUB one
+      STA counter
+      SUB one
+      BRZ next
+      BRA mult
+next: LDA final
+      STA num
+      LDA iteration
+      SUB one
+      STA iteration
+      STA counter
+      SUB one
+      BRZ end
+      BRA mult
+end:  LDA final
+      OUT
+      HLT
+onev: LDA one
+      OUT
+      HLT
+
+final DAT 0
+counter DAT 0
+one DAT 1
+iteration DAT 0
+num DAT 0<!-- beautify ignore:end -->
+    </div>
+    <div id="code7"><!-- beautify ignore:start -->
+      LDA #5
+      ADD #7
+      SUB #2
+      OUT<!-- beautify ignore:end -->
+    </div>
+    <div id="code8"><!-- beautify ignore:start -->;Indirect Addressing 
+      INP
+loop: STA count
+      STA @address
+      LDA address
+      SUB one
+      STA address
+      LDA count
+      SUB one
+      BRP loop
+      HLT
+
+count DAT 0 
+one DAT 1
+address DAT 99<!-- beautify ignore:end -->
+    </div>
+    <div id="code9"><!-- beautify ignore:start -->; Simple Code to take
+; input and set LED at 99
+loop:   STA 99
+        INP
+        STA 90
+        STA 91
+        STA 92
+        STA 93
+        SUB #1
+        BRZ end
+        BRP loop
+end:    HLT<!-- beautify ignore:end -->
+    </div>
+    <div id="code10"><!-- beautify ignore:start -->; Count from 0 up to the input number
+      INP
+      STA limit
+      LDA zero
+      STA count
+loop: LDA count
+      OUT
+      SUB limit
+      BRZ end
+      LDA count
+      ADD one
+      STA count
+      BRA loop
+end:  HLT
+zero  DAT 0
+one   DAT 1
+count DAT 0
+limit DAT 0<!-- beautify ignore:end -->
+    </div>
+    <div id="code11"><!-- beautify ignore:start -->; Borja's iPhone inspired count-up timer
+      INP
+      STA limit
+      SUB one
+      STA limit
+loop: LDA count
+      ADD one
+      OUT
+      STA count
+      LDA limit
+      SUB count
+      BRP loop
+      HLT
+one DAT 1   
+limit DAT 0
+count DAT 0
+    </div>
+    <div id="code12"><!-- beautify ignore:start -->// ==========================================
+// LMC STACK DEMO (PUSH 3 ITEMS, POP 3 ITEMS)
+// ==========================================
+
+// 1. SETUP STACK POINTER
+	LDA STACK_BASE  // Load base memory address for stack (80)
+	STA SP          // Save into Stack Pointer variable
+
+// 2. PUSH LOOP (Reads 3 inputs and pushes to stack)
+PUSH_LP LDA COUNT       // Check how many items left to push
+	BRZ POP_INIT    // If COUNT == 0, move to popping phase
+	SUB ONE         // Decrement counter
+	STA COUNT       // Save updated counter
+
+	// Build dynamic STORE instruction: STA [SP]
+	LDA STA_OP      // Load base STA opcode (300)
+	ADD SP          // Add current Stack Pointer address (e.g., 300 + 80 = 380)
+	STA DO_PUSH     // Overwrite instruction at DO_PUSH with "STA 80"
+
+	INP             // Get number from user
+DO_PUSH DAT 000         // Self-modified to "STA [SP]" -> pushes value to stack
+
+	// Increment Stack Pointer (SP = SP + 1)
+	LDA SP
+	ADD ONE
+	STA SP
+	BRA PUSH_LP     // Repeat push loop
+
+// 3. PREPARE FOR POPPING
+POP_INIT LDA THREE      // Reset loop counter to 3
+	STA COUNT
+
+// 4. POP LOOP (Pops 3 items in reverse order and outputs them)
+POP_LP  LDA COUNT       // Check how many items left to pop
+	BRZ DONE        // If COUNT == 0, we are finished
+	SUB ONE         // Decrement counter
+	STA COUNT       // Save updated counter
+
+	// Decrement Stack Pointer first (SP = SP - 1)
+	LDA SP
+	SUB ONE
+	STA SP
+
+	// Build dynamic LOAD instruction: LDA [SP]
+	LDA LDA_OP      // Load base LDA opcode (500)
+	ADD SP          // Add current Stack Pointer address (e.g., 500 + 82 = 582)
+	STA DO_POP      // Overwrite instruction at DO_POP with "LDA 82"
+
+DO_POP  DAT 000         // Self-modified to "LDA [SP]" -> pops value from stack
+	OUT             // Output the popped value
+	BRA POP_LP      // Repeat pop loop
+
+DONE    HLT             // Stop execution
+
+// --- VARIABLES & CONSTANTS ---
+STACK_BASE DAT 80       // Stack starts at memory mailbox 80
+SP         DAT 0        // Current Stack Pointer
+COUNT      DAT 3        // Loop counter (starts at 3)
+ONE        DAT 1        // Constant 1
+THREE      DAT 3        // Constant 3
+STA_OP     DAT 300      // Numeric opcode for STA (3xx)
+LDA_OP     DAT 500      // Numeric opcode for LDA (5xx)<!-- beautify ignore:end -->
+    </div>
+    <div id="code13"><!-- beautify ignore:start -->; Nested subroutine calls: outputs 7
+        LDA #5
+        JSR ADD_TWO
+        OUT
+        HLT
+
+ADD_TWO JSR ADD_ONE
+        JSR ADD_ONE
+        RET
+
+ADD_ONE ADD #1
+        RET<!-- beautify ignore:end -->
+    </div>
+    <div id="code14"><!-- beautify ignore:start -->; Open View beside Return stack, then step through.
+; JSR pushes return addresses 01, 05, 07; RET pops them in reverse.
+        JSR FIRST
+        LDA #1
+        OUT
+        HLT
+FIRST   JSR SECOND
+        RET
+SECOND  JSR THIRD
+        RET
+THIRD   LDA #3
+        OUT
+        RET<!-- beautify ignore:end -->
+    </div>
+    <div id="code15"><!-- beautify ignore:start -->; Open View and step through both independent stacks.
+; The subroutine saves 34 above 12, then restores them in reverse.
+        LDA #12
+        PHA
+        JSR SHOW
+        OUT
+        HLT
+SHOW    LDA #34
+        PHA
+        PLA
+        OUT
+        PLA
+        RET<!-- beautify ignore:end -->
+    </div>
+    <div id="code16"><!-- beautify ignore:start -->; Hold PUSH (RAM 94) to light LED 99; release to turn it off.
+; Run continuously and pause to stop the loop.
+LOOP    LDA 94
+        BRZ OFF
+        LDA #100        ; Full LED brightness
+        BRA UPDATE
+OFF     LDA #0
+UPDATE  STA 99
+        BRA LOOP<!-- beautify ignore:end -->
+    </div>
+  </div>
+
+
+
+<script src="https://sdk.amazonaws.com/js/aws-sdk-2.834.0.min.js"></script>
+  <!-- partial -->
+  <script src="js/lmc.js"></script>
+
+</body>
+
+</html>

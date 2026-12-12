@@ -1,0 +1,30 @@
+# Node.js dependencies
+node_modules/
+
+# Build artifacts
+dist/
+build/
+
+*.js.map
+*.min.js
+
+# ACE Editor Stuff
+/ace-builds
+/sandbox
+
+
+# Temporary files
+.DS_Store
+.env
+npm-debug.log
+yarn-debug.log*
+logs/
+tmp/
+/playground
+/sandbox
+
+# Editor/IDE specific files
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace

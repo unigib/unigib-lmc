@@ -1,0 +1,96 @@
+/* Core brand colors */
+:root {
+    --unigib-red: #C8102E;
+    /* Primary red */
+    --unigib-dark: #333333;
+    /* Dark text */
+    --unigib-light: #f9f9f9;
+    /* Background */
+}
+
+body {
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--unigib-light);
+    color: var(--unigib-dark);
+    margin: 0;
+    padding: 0;
+}
+
+header {
+    background-color: var(--unigib-red);
+    color: white;
+    padding: 1rem;
+    text-align: center;
+}
+
+h1 {
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+/* Navigation Bar */
+nav {
+    margin-top: 1rem;
+}
+
+nav ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    background-color: var(--unigib-dark);
+}
+
+nav ul li {
+    margin: 0;
+}
+
+nav ul li a {
+    display: block;
+    padding: 0.75rem 1.5rem;
+    color: white;
+    text-decoration: none;
+    font-weight: 600;
+    transition: background-color 0.3s ease;
+}
+
+nav ul li a:hover {
+    background-color: var(--unigib-red);
+}
+
+button {
+    background-color: var(--unigib-red);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    margin: 20px;
+    font-size: 1rem;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background-color 0.3s ease;
+}
+
+button:hover {
+    background-color: #a50d24;
+    /* Darker red on hover */
+}
+
+footer {
+    background-color: var(--unigib-dark);
+    color: white;
+    text-align: center;
+    padding: 0.5rem;
+    font-size: 0.9rem;
+}
+
+img.logo {
+    width: 200px;
+    height: auto;
+    margin: 15px;
+    border: 3px solid #333;
+    border-radius: 15px;
+    overflow: hidden;
+    /* ensures image respects rounded corners */
+}

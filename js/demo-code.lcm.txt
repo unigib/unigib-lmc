@@ -1,0 +1,44 @@
+<!-- beautify ignore:start -->
+; Simple Code to take input and set LED at 99
+        INP 
+loop:   STA 99
+        BRZ end
+        BRP loop
+end:    HLT
+<!-- beautify ignore:end -->        
+
+; Count down timer with hardware
+      INP
+loop: OUT
+      STA count
+      SUB one
+      STA count
+      STA 90
+      STA 20
+      LDA 95
+      BRZ end 
+      BRP loop
+end:  HLT
+
+      one DAT 1
+      count DAT
+
+; Count from 0 up to the input number
+      INP
+      STA limit
+      LDA zero
+      STA count
+loop: LDA count
+      OUT
+      SUB limit
+      BRZ end
+      LDA count
+      ADD one
+      STA count
+      BRA loop
+end:  HLT
+
+zero  DAT 0
+one   DAT 1
+count DAT 0
+limit DAT 0

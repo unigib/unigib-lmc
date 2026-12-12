@@ -1,0 +1,16 @@
+ ; Borja's inspired count-up timer 
+ INP 
+    STA limit
+ one DAT 1   SUB one
+    STA limit
+loop: LDA count
+    ADD one
+    OUT
+    STA count
+    LDA limit
+    SUB count
+    BRP loop
+    HLT
+    
+limit DAT 
+count DAT 0

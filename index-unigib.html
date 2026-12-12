@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>UniGib LMC Main Window</title>
+  <!-- Link to external CSS file -->
+  <link rel="stylesheet" href="css/unigib.css">
+  <script type="text/javascript">
+    // Function to open the new window
+    function openSizedWindow() {
+
+      //var url = "https://eu-west-22r6btisuk.auth.eu-west-2.amazoncognito.com/login/continue?client_id=6ihe7fse5a2opt6nv8ds7dd87i&redirect_uri=https%3A%2F%2Fcs-unigib.org%2FLMC.html&response_type=token&scope=aws.cognito.signin.user.admin+email+openid+phone+profile";            
+      
+      var url = "LMC.html"; // The URL of the page you want to open
+      var name = "sizedWindow"; // A name for the new window/tab
+      var features = "width=1670,height=810,resizable=yes,scrollbars=yes,toolbar=no,location=no,status=no,menubar=no"; // Window features
+
+      window.open(url, name, features);
+    }
+  </script>
+</head>
+<!-- Use the onload attribute to trigger the function when the body loads -->
+
+<body onload="//openSizedWindow()">
+
+
+  <header>
+    
+      <img src="images/university-of-gibraltar.png"
+        alt="University of Gibraltar Logo" class = "logo"> 
+    <h1>Welcome to the LMC - The Little Man Computer</h1>
+  </header>
+  <p>If your browser allows popups, a new window of a specific size should have opened.</p>
+  <!-- Fallback link for browsers with popup blockers -->
+
+  <main>
+    <a href="LMC.html" target="sizedWindow" onclick="openSizedWindow(); return false;">Click here to open the new LMC
+      window</a><br></a>
+
+    <a href="LMC.html">Click here to open this window</a>
+
+    <p>Click below to open the University of Gibraltar website in a new window:</p>
+    <button onclick="openSizedWindow()">Open LMC with Password</button>
+                
+        
+  </main>
+
+
+  <footer>
+    © 2025 University of Gibraltar
+  </footer>
+</body>
+
+</html>
