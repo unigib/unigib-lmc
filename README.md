@@ -31,6 +31,12 @@ No build step is required.
 
 The RAM view colors instruction locations green and `DAT` locations orange. A white outline marks the currently active instruction. Labels let instructions refer to memory locations by name rather than by number.
 
+## Interface layout
+
+On wide screens, the program editor is on the left, with the CPU and Current FDE panels beside each other. RAM spans the combined width beneath them, and the hardware controller spans the row below. On narrower screens, the panels stack vertically.
+
+The Current FDE feed scrolls inside its panel instead of expanding the page and pushing RAM or the hardware controller down. The example selector, **Load**, **Save**, and file picker are grouped below the editor. **Load** puts the selected example in the editor, **Save** downloads the current program, and the file picker imports `.lmc` or `.txt` files. Use **Load into RAM** to assemble the editor contents into memory.
+
 ## The machine
 
 - **Program Counter (PC):** Holds the address of the next instruction to fetch. In the simulator it is displayed as a decimal address.

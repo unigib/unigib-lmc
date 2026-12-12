@@ -120,9 +120,9 @@ async function sha256(message) {
 
 async function login() {
   return;  
-  const input = prompt("Enter password:");
+  const input = prompt("Enter the password:");
     if (!input) {
-      alert("Cancelled");
+      alert("Sign-in cancelled.");
       window.location.replace("https://101computing.net/LMC");    
       
     }
@@ -130,10 +130,10 @@ async function login() {
     const inputHash = await sha256(input);
 
     if (inputHash === storedHash) {
-        //alert("Access granted");
+        //alert("Access granted.");
         return;
     } else {
-        console.log("access denied")
+        console.log("Access denied.");
         window.location.replace("https://101computing.net/LMC");
 
         return;
@@ -1193,7 +1193,7 @@ function selectProgram() {
 
     if (externalFile.length === 0) {
       console.log("External file not loaded");
-      alert("Choose an LCM file to upload ");
+      alert("Please choose an LMC file to upload.");
       return;
 
     }
@@ -1215,7 +1215,7 @@ function selectProgram() {
   }
 
 
-  if (confirm(`The new program will be loaded - Proceed ?`)) {
+  if (confirm("Load the selected program into the editor? This will replace the current contents.")) {
     
     aceEditor.setValue(theCode);
     aceEditor.resize()
@@ -1354,7 +1354,7 @@ document.getElementById('fileSelect').addEventListener('change', function () {
       externalFile = reader.result;
     }
     else {
-      alert("Maximum File Size is 5kb")
+      alert("The selected file is too large. Please choose a file smaller than 5 KB.");
     }
 
     //aceEditor.setValue(theCode.toString());
