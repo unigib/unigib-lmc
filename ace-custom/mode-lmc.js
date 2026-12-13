@@ -10,7 +10,7 @@ ace.define("ace/mode/lmc_highlight_rules", ["require", "exports", "module", "ace
     var OPCODES = [
         "ADD", "SUB", "STA", "LDA",
         "BRA", "BRZ", "BRP", "JSR",
-        "INP", "OUT", "HLT", "RET", "PHA", "PLA", "COB", "DAT"
+        "INP", "OUT", "HLT", "RET", "PHA", "PLA", "RTI", "COB", "DAT"
     ];
 
     var LmcHighlightRules = function () {
@@ -75,6 +75,7 @@ ace.define("ace/mode/lmc_completions", ["require", "exports", "module"], functio
         { caption: "RET", value: "RET", meta: "opcode" },
         { caption: "PHA", value: "PHA", meta: "opcode" },
         { caption: "PLA", value: "PLA", meta: "opcode" },
+        { caption: "RTI", value: "RTI", meta: "opcode" },
         { caption: "INP", value: "INP", meta: "opcode" },
         { caption: "OUT", value: "OUT", meta: "opcode" },
         { caption: "HLT", value: "HLT", meta: "opcode" },
@@ -125,7 +126,7 @@ ace.define("ace/mode/lmc", [
         var lines = session.getDocument().getAllLines();
 
         var labelRegex =
-            /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*(?::|\bADD\b|\bSUB\b|\bLDA\b|\bSTA\b|\bBRA\b|\bBRZ\b|\bBRP\b|\bJSR\b|\bRET\b|\bPHA\b|\bPLA\b|\bDAT\b)/i;
+            /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*(?::|\bADD\b|\bSUB\b|\bLDA\b|\bSTA\b|\bBRA\b|\bBRZ\b|\bBRP\b|\bJSR\b|\bRET\b|\bPHA\b|\bPLA\b|\bRTI\b|\bDAT\b)/i;
 
         lines.forEach(function (line) {
             var m = labelRegex.exec(line);

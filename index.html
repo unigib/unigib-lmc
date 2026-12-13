@@ -36,6 +36,8 @@
         <div class="brand-university">University of Gibraltar</div>
         <div class="h1">Little Man Computer (LMC) CPU Simulator</div>
       </div>
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle color theme"
+        aria-pressed="false" title="Switch to light mode">Dark mode</button>
     </div>
 
     <div class="main">
@@ -89,6 +91,7 @@ step DAT 20<!-- beautify ignore:end -->
             <option value="14">Watch the return stack</option>
             <option value="15">Accumulator stack (PHA / PLA)</option>
             <option value="16">Momentary button and LED</option>
+            <option value="17">IRQ interrupt</option>
             <option value="100">External File</option>
           </select>
           <button class="myButton" onclick="selectProgram();">Load</button>
@@ -260,29 +263,33 @@ step DAT 20<!-- beautify ignore:end -->
           <div class="hardware-heading">Hardware Controller</div>
           <div class="hardware-addresses">IN: RAM 90 · OUT: RAM 91 · Displays: RAM 92-93 · Switches: RAM 94-95 · LEDs: RAM 96-99</div>
           <div class="breadboard">
+            <form id="hardwareInputForm" class="hardware-input-form">
+              <label for="hardwareInput" class="hardware-device-label">ENTER INPUT</label>
+              <div class="hardware-input-controls">
+                <input id="hardwareInput" type="number" min="-999" max="999" step="1" required autocomplete="off"
+                  aria-describedby="hardwareInputStatus">
+                <button type="submit" class="myButton">Enter</button>
+              </div>
+            </form>
+
             <div class="hardware-device input-device">
               <div class="hardware-device-label">IN / RAM 90</div>
-              <form id="hardwareInputForm" class="hardware-input-form">
-                <label class="sr-only" for="hardwareInput">Number for the next INP instruction</label>
-                <input id="hardwareInput" type="number" min="-999" max="999" step="1" required autocomplete="off">
-                <button type="submit" class="myButton">Enter</button>
-              </form>
-              <div id="segment-90" class="hardware-segment segment-three"></div>
+              <div id="segment-90" class="hardware-segment input-display"></div>
             </div>
 
             <div class="hardware-device">
               <div class="hardware-device-label">OUT / RAM 91</div>
-              <div id="segment-91" class="hardware-segment segment-three"></div>
+              <div id="segment-91" class="hardware-segment output-display"></div>
             </div>
 
             <div class="hardware-device">
               <div class="hardware-device-label">RAM 92</div>
-              <div id="segment-92" class="hardware-segment segment-two"></div>
+              <div id="segment-92" class="hardware-segment"></div>
             </div>
 
             <div class="hardware-device">
               <div class="hardware-device-label">RAM 93</div>
-              <div id="segment-93" class="hardware-segment segment-two"></div>
+              <div id="segment-93" class="hardware-segment"></div>
             </div>
 
             <div class="led-group">
@@ -320,9 +327,16 @@ step DAT 20<!-- beautify ignore:end -->
                 <span class="status status-placeholder" aria-hidden="true">OFF</span>
                 <div class="label2">RAM 94</div>
               </div>
+              <div class="hardware-switch">
+                <button type="button" id="irqSwitch" class="momentary-switch irq-switch"
+                  aria-label="Request interrupt">IRQ</button>
+                <span class="status status-placeholder" aria-hidden="true">OFF</span>
+                <div class="label2">ISR1</div>
+              </div>
             </div>
           </div>
           <div id="hardwareInputStatus" class="hardware-input-status" role="status" aria-live="polite">Enter a value for the next INP instruction.</div>
+          <div id="irqStatus" class="hardware-input-status" role="status" aria-live="polite">IRQ unavailable: no ISR1 instruction is loaded.</div>
         </aside>
       </div>
 
@@ -480,6 +494,12 @@ step DAT 20<!-- beautify ignore:end -->
           <td>PULL ACCUMULATOR</td>
           <td>Pop the accumulator stack into the accumulator.</td>
           <td>905</td>
+        </tr>
+        <tr>
+          <td>RTI</td>
+          <td>RETURN FROM INTERRUPT</td>
+          <td>Restore the saved CPU registers and return from ISR1.</td>
+          <td>906</td>
         </tr>
         <tr>
           <td>HLT</td>
@@ -811,6 +831,21 @@ LOOP    LDA 94
 OFF     LDA #0
 UPDATE  STA 99
         BRA LOOP<!-- beautify ignore:end -->
+    </div>
+    <div id="code17"><!-- beautify ignore:start -->; Run, then press IRQ to count interrupts on display RAM 92.
+; The main loop keeps counting on RAM 93.
+LOOP    LDA COUNT
+        ADD #1
+        STA COUNT
+        STA 93
+        BRA LOOP
+ISR1    LDA EVENTS
+        ADD #1
+        STA EVENTS
+        STA 92
+        RTI
+COUNT   DAT 0
+EVENTS  DAT 0<!-- beautify ignore:end -->
     </div>
   </div>
 

@@ -103,7 +103,8 @@ var lookupTable = {
   "JSR": "4",
   "RET": "903",
   "PHA": "904",
-  "PLA": "905"
+  "PLA": "905",
+  "RTI": "906"
 };
 
 // --- Stored password hash (SHA-256 of "secret123") ---
@@ -141,6 +142,33 @@ async function login() {
 }
 
 login();
+
+const themeToggleButton = document.getElementById("themeToggle");
+const savedTheme = localStorage.getItem("lmc-theme");
+
+if (savedTheme === "light") {
+  document.body.classList.add("light-theme");
+}
+
+function updateThemeToggle() {
+  const isLightTheme = document.body.classList.contains("light-theme");
+  const targetTheme = isLightTheme ? "dark" : "light";
+  themeToggleButton.textContent = isLightTheme ? "Light mode" : "Dark mode";
+  themeToggleButton.title = `Switch to ${targetTheme} mode`;
+  themeToggleButton.setAttribute("aria-pressed", String(isLightTheme));
+}
+
+updateThemeToggle();
+themeToggleButton.addEventListener("click", function () {
+  const isLightTheme = document.body.classList.toggle("light-theme");
+  const targetTheme = isLightTheme ? "dark" : "light";
+  localStorage.setItem("lmc-theme", isLightTheme ? "light" : "dark");
+  updateThemeToggle();
+
+  if (typeof aceEditor !== "undefined" && aceEditor) {
+    aceEditor.setTheme(isLightTheme ? "ace/theme/chrome" : "ace/theme/twilight");
+  }
+});
 
 /*
 try {
@@ -226,7 +254,7 @@ var externalFile = "";
 var editorID = document.getElementById('ace-editor-id');
 
 var aceEditor = ace.edit("ace-editor-id");
-aceEditor.setTheme("ace/theme/twilight");
+aceEditor.setTheme(document.body.classList.contains("light-theme") ? "ace/theme/chrome" : "ace/theme/twilight");
 
 
 aceEditor.session.setMode("ace/mode/lmc");
@@ -251,6 +279,9 @@ var activeRAMAddress = null
 let pendingInputValue = null;
 let waitingForInput = false;
 let resumeAfterInput = false;
+let interruptAddress = null;
+let interruptContext = null;
+let halted = false;
 
 // Globals for the switch 
 const toggle = document.getElementById("toggleSwitch");
@@ -270,6 +301,53 @@ let momentaryKey = null;
 const hardwareInputForm = document.getElementById("hardwareInputForm");
 const hardwareInput = document.getElementById("hardwareInput");
 const hardwareInputStatus = document.getElementById("hardwareInputStatus");
+const irqStatus = document.getElementById("irqStatus");
+
+function setWaitingForInput(waiting) {
+  waitingForInput = waiting;
+  hardwareInputForm.classList.toggle("waiting", waiting);
+}
+
+document.getElementById("irqSwitch").addEventListener("click", requestInterrupt);
+
+function requestInterrupt() {
+  if (interruptContext !== null) {
+    irqStatus.textContent = "IRQ ignored: ISR1 is already active.";
+    return;
+  }
+  if (interruptAddress === null) {
+    irqStatus.textContent = "IRQ unavailable: load a program with an ISR1 instruction.";
+    return;
+  }
+  if (halted) {
+    irqStatus.textContent = "IRQ unavailable: the program has halted. Start a new run.";
+    return;
+  }
+  const returnAddress = Number(document.getElementById("pc").value);
+  if (!Number.isInteger(returnAddress) || returnAddress < 0 || returnAddress > 99) {
+    irqStatus.textContent = "IRQ unavailable: the current PC is not a valid RAM address.";
+    return;
+  }
+
+  interruptContext = {
+    pc: document.getElementById("pc").value,
+    mar: document.getElementById("mar").value,
+    mdr: document.getElementById("mdr").value,
+    cir: document.getElementById("cir").value,
+    acc: document.getElementById("acc").value,
+    waitingForInput: waitingForInput,
+    resumeAfterInput: resumeAfterInput,
+    returnStackDepth: returnStack.length
+  };
+  setWaitingForInput(false);
+  resumeAfterInput = false;
+  pc = interruptAddress;
+  document.getElementById("pc").value = pc;
+  setActiveRAMCell(pc);
+  runningLineSwitch(true, lineNumberLookup[pc]);
+  log("IRQ: saved CPU registers and jumped to ISR1 at address " + pc + ".");
+  irqStatus.textContent = "IRQ accepted: executing ISR1.";
+}
 
 hardwareInputForm.addEventListener("submit", function (event) {
   event.preventDefault();
@@ -295,7 +373,7 @@ hardwareInputForm.addEventListener("submit", function (event) {
 
   if (waitingForInput) {
     const shouldResume = resumeAfterInput;
-    waitingForInput = false;
+    setWaitingForInput(false);
     resumeAfterInput = false;
     if (shouldResume) {
       resumeProgramAfterInput();
@@ -354,7 +432,8 @@ resetCounters();
 function resetCounters() {
   Set7SegCounter(0, "segment-90");
   Set7SegCounter(0, "segment-91");
-  Set7SegClock(0, 0);
+  Set7SegCounter(0, "segment-92");
+  Set7SegCounter(0, "segment-93");
   // LED Updates x 4 99,98,97,96
   var cc = 99;
 
@@ -382,13 +461,6 @@ function Set7SegCounter(num, displayId) {
   }
   $("#" + displayId).sevenSeg({ digits: 3 });
   $("#" + displayId).sevenSeg({ value: displayValue });
-}
-
-function Set7SegClock(num1, num2) {
-  $("#segment-92").sevenSeg({ digits: 2 });
-  $("#segment-92").sevenSeg({ value: pad(num1, 2) });
-  $("#segment-93").sevenSeg({ digits: 2 });
-  $("#segment-93").sevenSeg({ value: pad(num2, 2) });
 }
 
 function toggleSwitchUpdate() {
@@ -424,10 +496,8 @@ function updateHardwareController() {
 
   Set7SegCounter(document.getElementById("cell_90").value, "segment-90");
   Set7SegCounter(document.getElementById("cell_91").value, "segment-91");
-  Set7SegClock(
-    document.getElementById("cell_92").value,
-    document.getElementById("cell_93").value
-  );
+  Set7SegCounter(document.getElementById("cell_92").value, "segment-92");
+  Set7SegCounter(document.getElementById("cell_93").value, "segment-93");
 
   toggleSwitchUpdate()
   momentarySwitchUpdate();
@@ -657,6 +727,10 @@ function load() {
   document.getElementById("pausebtn").innerHTML = '<i class="fa fa-play"></i>';
   cycles = 0;
   resetStacks();
+  interruptAddress = null;
+  interruptContext = null;
+  halted = false;
+  irqStatus.textContent = "IRQ ready when ISR1 is loaded.";
 
   //Reset Registers
   document.getElementById("pc").value = "00";
@@ -665,7 +739,7 @@ function load() {
   document.getElementById("cir").value = "00";
   document.getElementById("acc").value = "00";
   pendingInputValue = null;
-  waitingForInput = false;
+  setWaitingForInput(false);
   resumeAfterInput = false;
   hardwareInput.value = "";
   hardwareInputStatus.textContent = "Enter a value for the next INP instruction.";
@@ -826,6 +900,12 @@ function load() {
   momentarySwitchUpdate();
   updateRAMCellTypes();
   updateHardwareController();
+  if (labelTypes.ISR1 === "Location" && lineNumberLookup[labels.ISR1] !== undefined) {
+    interruptAddress = labels.ISR1;
+    irqStatus.textContent = "IRQ ready: ISR1 at RAM " + pad(interruptAddress, 2) + ".";
+  } else {
+    irqStatus.textContent = "IRQ unavailable: no ISR1 instruction is loaded.";
+  }
   if (lineNumberLookup[0] !== undefined) {
     setActiveRAMCell(0);
     runningLineSwitch(true, lineNumberLookup[0]);
@@ -875,6 +955,7 @@ function processInstruction() {
     log("Program Executed in " + cycles + " FDE Cycles.");
     cycles = 0;
     paused = true;
+    halted = true;
     document.getElementById("pausebtn").innerHTML = '<i class="fa fa-play"></i>';
     //carryOn=false;
     clearInterval(carryOn);
@@ -885,7 +966,7 @@ function processInstruction() {
       log("   Waiting for input from RAM 90");
       document.getElementById("pc").value = executedAddress;
       pc = executedAddress;
-      waitingForInput = true;
+      setWaitingForInput(true);
       resumeAfterInput = !paused;
       paused = true;
       clearInterval(carryOn);
@@ -913,7 +994,7 @@ function processInstruction() {
   } else if (instruction == "903") {
     log("   RET");
     log("Executing Instruction...");
-    if (returnStack.length === 0) {
+    if (returnStack.length === 0 || (interruptContext !== null && returnStack.length <= interruptContext.returnStackDepth)) {
       pauseOnInstructionError(executedAddress, "Return stack underflow: RET has no matching JSR.");
     } else {
       pc = returnStack.pop();
@@ -948,6 +1029,34 @@ function processInstruction() {
     }
   } else if (instruction.startsWith("904") || instruction.startsWith("905")) {
     pauseOnInstructionError(executedAddress, (instruction.startsWith("904") ? "PHA" : "PLA") + " does not take an operand.");
+  } else if (instruction == "906") {
+    log("   RTI");
+    log("Executing Instruction...");
+    if (interruptContext === null) {
+      pauseOnInstructionError(executedAddress, "RTI has no active interrupt.");
+    } else if (returnStack.length !== interruptContext.returnStackDepth) {
+      pauseOnInstructionError(executedAddress, "RTI requires all ISR subroutines to return first.");
+    } else {
+      const saved = interruptContext;
+      interruptContext = null;
+      for (const register of ["pc", "mar", "mdr", "cir", "acc"]) {
+        document.getElementById(register).value = saved[register];
+      }
+      pc = Number(saved.pc);
+      setWaitingForInput(saved.waitingForInput && pendingInputValue === null);
+      resumeAfterInput = waitingForInput && saved.resumeAfterInput;
+      if (waitingForInput) {
+        clearInterval(carryOn);
+        paused = true;
+        document.getElementById("pausebtn").innerHTML = '<i class="fa fa-play"></i>';
+        hardwareInputStatus.textContent = "Waiting for INP. Enter a value and press Enter.";
+      }
+      cycles++;
+      log("   Restored CPU registers and returned to address " + pc + ".");
+      irqStatus.textContent = "IRQ complete: returned from ISR1.";
+    }
+  } else if (instruction.startsWith("906")) {
+    pauseOnInstructionError(executedAddress, "RTI does not take an operand.");
   } else if (instruction.startsWith("4")) {
     log("   JSR");
     log("Executing Instruction...");
@@ -1127,7 +1236,12 @@ function run() {
   clearInterval(carryOn);
   cycles = 0;
   resetStacks();
-  waitingForInput = false;
+  interruptContext = null;
+  halted = false;
+  irqStatus.textContent = interruptAddress === null
+    ? "IRQ unavailable: no ISR1 instruction is loaded."
+    : "IRQ ready: ISR1 at RAM " + pad(interruptAddress, 2) + ".";
+  setWaitingForInput(false);
   resumeAfterInput = false;
 
   //Reset Registers
@@ -1162,7 +1276,7 @@ function pause() {
   } else {
     paused = false;
     document.getElementById("pausebtn").innerHTML = '<i class="fa fa-pause"></i>';
-    if (cycles == 0) {
+    if (cycles == 0 && interruptContext === null) {
       run();
     } else {
       clock = document.getElementById("clock").value;

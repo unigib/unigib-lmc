@@ -8,10 +8,22 @@ const source = fs.readFileSync(path.join(__dirname, "..", "js", "lmc.js"), "utf8
 
 function simulator() {
   const elements = new Map();
+  const displays = new Map();
   function makeElement() {
     let value = "000";
     let text = "";
-    const classList = { add() {}, remove() {}, toggle() {} };
+    const classes = new Set();
+    const classList = {
+      add(...names) { names.forEach(name => classes.add(name)); },
+      remove(...names) { names.forEach(name => classes.delete(name)); },
+      toggle(name, force) {
+        const enabled = force === undefined ? !classes.has(name) : force;
+        if (enabled) classes.add(name);
+        else classes.delete(name);
+        return enabled;
+      },
+      contains(name) { return classes.has(name); },
+    };
     const listeners = {};
     return {
       get value() { return value; },
@@ -20,6 +32,7 @@ function simulator() {
       set textContent(next) { text = next; this.children = []; },
       children: [], appendChild(child) { this.children.push(child); },
       innerHTML: "", style: {}, classList,
+      setAttribute() {},
       parentElement: { classList },
       addEventListener(type, handler) { listeners[type] = handler; },
       dispatchEvent(event) { listeners[event.type](event); },
@@ -44,17 +57,22 @@ function simulator() {
   };
   const context = {
     window: { location: { href: "http://localhost/" }, addEventListener() {} },
-    document: { getElementById: element, createElement: makeElement },
+    document: { getElementById: element, createElement: makeElement, body: makeElement() },
+    localStorage: { getItem() { return null; }, setItem() {} },
     AWS: { config: {}, CognitoIdentityServiceProvider: function () {} },
     ace: { edit: () => editor, require: () => ({ Range: function () {} }) },
-    $: () => ({ sevenSeg() {} }),
+    $: selector => ({
+      sevenSeg(options) {
+        displays.set(selector, { ...displays.get(selector), ...options });
+      },
+    }),
     URLSearchParams, console: { log() {} },
     setTimeout() {}, setInterval() { return 1; }, clearInterval() {},
   };
   vm.createContext(context);
   vm.runInContext(source, context);
   return {
-    context, element,
+    context, element, displays,
     load(code) { program = code; context.load(); },
     step() { context.step(); },
   };
@@ -267,22 +285,187 @@ test("momentary button example turns LED 99 on while held and off on release", (
 test("INP waits for the hardware input and OUT writes to RAM 91", () => {
   const sim = simulator();
   sim.load("INP\nOUT\nHLT");
+  assert.equal(sim.element("hardwareInputForm").classList.contains("waiting"), false);
   sim.step();
   assert.equal(sim.element("pc").value, "0");
   assert.match(sim.element("liveFeed").innerHTML, /waiting for input from RAM 90/i);
+  assert.equal(sim.element("hardwareInputForm").classList.contains("waiting"), true);
 
   sim.element("hardwareInput").value = "1000";
   sim.element("hardwareInputForm").dispatchEvent({ type: "submit", preventDefault() {} });
   assert.equal(sim.element("pc").value, "0");
   assert.match(sim.element("hardwareInputStatus").textContent, /-999 to 999/);
+  assert.equal(sim.element("hardwareInputForm").classList.contains("waiting"), true);
 
   sim.element("hardwareInput").value = "42";
   sim.element("hardwareInputForm").dispatchEvent({ type: "submit", preventDefault() {} });
   assert.equal(sim.element("pc").value, "1");
   assert.equal(sim.element("acc").value, "42");
   assert.equal(sim.element("cell_90").value, "42");
+  assert.equal(sim.element("hardwareInputForm").classList.contains("waiting"), false);
 
   sim.step();
   assert.equal(sim.element("pc").value, "2");
   assert.equal(sim.element("cell_91").value, "42");
+});
+
+test("hardware displays use three digits and preserve signed and out-of-range values", () => {
+  const sim = simulator();
+  sim.load("HLT");
+  sim.element("cell_90").value = "123";
+  sim.element("cell_91").value = "456";
+  sim.element("cell_92").value = "789";
+  sim.element("cell_93").value = "-42";
+  sim.context.updateHardwareController();
+
+  for (const address of [90, 91, 92, 93]) {
+    assert.equal(sim.displays.get("#segment-" + address).digits, 3);
+  }
+  assert.equal(sim.displays.get("#segment-90").value, "123");
+  assert.equal(sim.displays.get("#segment-91").value, "456");
+  assert.equal(sim.displays.get("#segment-92").value, "789");
+  assert.equal(sim.displays.get("#segment-93").value, "-42");
+
+  sim.element("cell_92").value = "1000";
+  sim.element("cell_93").value = "-100";
+  sim.context.updateHardwareController();
+  assert.equal(sim.displays.get("#segment-92").value, "---");
+  assert.equal(sim.displays.get("#segment-93").value, "---");
+});
+
+test("seven-segment digits render a minus sign using only the middle segment", () => {
+  const widgets = {};
+  const $ = value => ({ value, prependTo() {} });
+  $.widget = (name, widget) => { widgets[name] = widget; };
+  const plugin = fs.readFileSync(path.join(__dirname, "..", "js", "sevenSeg.js"), "utf8");
+  vm.runInNewContext(plugin, { jQuery: $ });
+  const fills = [];
+  const digit = {
+    options: {},
+    jqSegments: { children: () => ({ each: callback => {
+      for (let i = 0; i < 7; i++) callback(i, i);
+    } }) },
+    jqSvgElement: { find: () => null },
+    _getSegments: widgets["bw.sevenSegDigit"]._getSegments,
+    _setSvgElementFill(element, on) { fills.push(Boolean(on)); },
+  };
+  widgets["bw.sevenSegDigit"].displayValue.call(digit, "-");
+  assert.deepEqual(fills.slice(0, 7), [false, false, false, false, false, false, true]);
+});
+
+test("IRQ executes ISR1 and RTI restores registers and an interrupted subroutine", () => {
+  const sim = simulator();
+  sim.load("LDA #7\nJSR WORK\nOUT\nHLT\nWORK ADD #1\nRET\nISR1 LDA #45\nSTA 92\nJSR HELPER\nRTI\nHELPER LDA #9\nRET");
+  sim.step();
+  sim.step();
+  const registers = ["pc", "mar", "mdr", "cir", "acc"];
+  const saved = registers.map(name => sim.element(name).value);
+  const switchValue = sim.element("cell_94").value;
+
+  sim.element("irqSwitch").dispatchEvent({ type: "click" });
+  assert.equal(sim.element("pc").value, "6");
+  assert.equal(sim.element("cell_94").value, switchValue);
+  sim.element("irqSwitch").dispatchEvent({ type: "click" });
+  assert.match(sim.element("irqStatus").textContent, /ignored/i);
+  for (let i = 0; i < 6; i++) sim.step();
+
+  assert.deepEqual(registers.map(name => sim.element(name).value), saved);
+  assert.equal(sim.element("returnStackDepth").textContent, 1);
+  assert.equal(sim.element("cell_92").value, "45");
+  sim.step();
+  sim.step();
+  sim.step();
+  assert.equal(sim.element("cell_91").value, "8");
+});
+
+test("IRQ and RTI report invalid states and reset on load or run", () => {
+  const sim = simulator();
+  sim.load("RTI");
+  sim.element("irqSwitch").dispatchEvent({ type: "click" });
+  assert.match(sim.element("irqStatus").textContent, /unavailable/i);
+  sim.step();
+  assert.match(sim.element("liveFeed").innerHTML, /no active interrupt/i);
+  assert.equal(sim.element("pc").value, "0");
+
+  sim.load("HLT\nISR1 RTI");
+  sim.step();
+  sim.element("irqSwitch").dispatchEvent({ type: "click" });
+  assert.match(sim.element("irqStatus").textContent, /halted/i);
+
+  sim.load("BRA 0\nISR1 JSR WORK\nRTI\nWORK RTI");
+  sim.element("irqSwitch").dispatchEvent({ type: "click" });
+  sim.step();
+  sim.step();
+  assert.match(sim.element("liveFeed").innerHTML, /subroutines to return/i);
+  assert.equal(sim.element("pc").value, "3");
+  sim.context.run();
+  sim.element("irqSwitch").dispatchEvent({ type: "click" });
+  assert.match(sim.element("irqStatus").textContent, /accepted/i);
+  sim.load("RTI 1");
+  sim.step();
+  assert.match(sim.element("liveFeed").innerHTML, /does not take an operand/i);
+});
+
+test("IRQ preserves a waiting INP and resumes it after the handler", () => {
+  const sim = simulator();
+  sim.load("INP\nOUT\nHLT\nISR1 LDA #12\nRTI");
+  sim.context.run();
+  sim.context.processInstruction();
+  assert.equal(sim.element("hardwareInputForm").classList.contains("waiting"), true);
+  sim.element("irqSwitch").dispatchEvent({ type: "click" });
+  assert.equal(sim.element("hardwareInputForm").classList.contains("waiting"), false);
+  sim.context.pause();
+  assert.equal(sim.element("pc").value, "3");
+  sim.context.processInstruction();
+  sim.context.processInstruction();
+  assert.equal(sim.element("pc").value, "0");
+  assert.match(sim.element("hardwareInputStatus").textContent, /waiting for INP/i);
+  assert.equal(sim.element("hardwareInputForm").classList.contains("waiting"), true);
+
+  sim.element("hardwareInput").value = "42";
+  sim.element("hardwareInputForm").dispatchEvent({ type: "submit", preventDefault() {} });
+  assert.equal(sim.element("hardwareInputForm").classList.contains("waiting"), false);
+  sim.context.processInstruction();
+  sim.context.processInstruction();
+  assert.equal(sim.element("cell_91").value, "42");
+});
+
+test("loading or restarting clears the waiting input indication", () => {
+  const sim = simulator();
+  sim.load("INP");
+  sim.step();
+  sim.load("INP");
+  assert.equal(sim.element("hardwareInputForm").classList.contains("waiting"), false);
+  sim.step();
+  sim.context.run();
+  assert.equal(sim.element("hardwareInputForm").classList.contains("waiting"), false);
+});
+
+test("input queued during an IRQ is available when returning to the interrupted INP", () => {
+  const sim = simulator();
+  sim.load("INP\nOUT\nHLT\nISR1 LDA #12\nRTI");
+  sim.step();
+  sim.element("irqSwitch").dispatchEvent({ type: "click" });
+  sim.element("hardwareInput").value = "24";
+  sim.element("hardwareInputForm").dispatchEvent({ type: "submit", preventDefault() {} });
+  sim.step();
+  sim.step();
+  assert.equal(sim.element("pc").value, "0");
+  sim.step();
+  sim.step();
+  assert.equal(sim.element("cell_91").value, "24");
+});
+
+test("IRQ example increments the interrupt counter and resumes the main loop", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const example = html.match(/<div id="code17"><!-- beautify ignore:start -->([\s\S]*?)<!-- beautify ignore:end -->/);
+  assert.ok(example);
+  const sim = simulator();
+  sim.load(example[1]);
+  for (let i = 0; i < 5; i++) sim.step();
+  sim.element("irqSwitch").dispatchEvent({ type: "click" });
+  for (let i = 0; i < 5; i++) sim.step();
+  assert.equal(sim.element("cell_92").value, "1");
+  for (let i = 0; i < 5; i++) sim.step();
+  assert.equal(sim.element("cell_93").value, "2");
 });

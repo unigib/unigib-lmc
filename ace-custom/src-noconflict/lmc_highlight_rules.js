@@ -10,7 +10,7 @@ ace.define("ace/mode/lmc_highlight_rules", ["require", "exports", "module", "ace
     var OPCODES = [
         "ADD", "SUB", "STA", "LDA",
         "BRA", "BRZ", "BRP", "JSR",
-        "INP", "OUT", "HLT", "RET", "PHA", "PLA", "COB", "DAT", "NOP"
+        "INP", "OUT", "HLT", "RET", "PHA", "PLA", "RTI", "COB", "DAT", "NOP"
     ];
 
     var LmcHighlightRules = function () {

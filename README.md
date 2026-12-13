@@ -26,7 +26,7 @@ No build step is required.
 2. Select **Load into RAM** to assemble the editor contents into memory and reset the machine.
 3. Use the single-step button beside the Program Counter to run one instruction, or select **Run Program** to execute continuously.
 4. Use **Run/Pause** to pause or resume continuous execution.
-5. When a program executes `INP`, enter a whole number from -999 to 999 in the hardware input field and press **Enter**. If no value is queued, a running program waits there until one is entered. `OUT` writes the accumulator to RAM `91` and its three-digit display.
+5. When a program executes `INP`, enter a whole number from -999 to 999 in the hardware input field and press **Enter**. If no value is queued, the program waits and the input console's border lights up until a value is entered. `OUT` writes the accumulator to RAM `91` and its three-digit display.
 6. Watch the editor line marker, active RAM cell, registers, and Current FDE feed to follow execution.
 
 The RAM view colors instruction locations green and `DAT` locations orange. A white outline marks the currently active instruction. Labels let instructions refer to memory locations by name rather than by number.
@@ -35,7 +35,7 @@ The RAM view colors instruction locations green and `DAT` locations orange. A wh
 
 On wide screens, the program editor is on the left, with the CPU and Current FDE panels beside each other. RAM spans the combined width beneath them, and the hardware controller spans the row below. On narrower screens, the panels stack vertically.
 
-The Current FDE feed scrolls inside its panel instead of expanding the page and pushing RAM or the hardware controller down. The example selector, **Load**, **Save**, and file picker are grouped below the editor. **Load** puts the selected example in the editor, **Save** downloads the current program, and the file picker imports `.lmc` or `.txt` files. Use **Load into RAM** to assemble the editor contents into memory.
+The Current FDE feed scrolls inside its panel instead of expanding the page and pushing RAM or the hardware controller down. Use the **Light mode**/**Dark mode** button in the header to change the appearance; the selected theme is remembered by the browser. The example selector, **Load**, **Save**, and file picker are grouped below the editor. **Load** puts the selected example in the editor, **Save** downloads the current program, and the file picker imports `.lmc` or `.txt` files. Use **Load into RAM** to assemble the editor contents into memory.
 
 ## The machine
 
@@ -69,6 +69,7 @@ In a typical FDE cycle, the CPU fetches the instruction at the PC, increments th
 | `RET` | `903` | Pop a return address from the stack and jump back to it. |
 | `PHA` | `904` | Push the accumulator value onto the accumulator stack without changing it. |
 | `PLA` | `905` | Pop the accumulator stack into the accumulator. |
+| `RTI` | `906` | Restore the saved CPU registers and return from an interrupt. |
 | `HLT` | `000` | Stop program execution. |
 | `label DAT [value]` | Not an instruction | Reserve one mailbox for a value; the initial value is optional. |
 
@@ -105,6 +106,21 @@ The return stack is cleared when loading a program or starting a new run, but no
 Select **View** beside Return stack to open a live, non-modal dialog while stepping or running. It shows both stacks as boxed entries, from bottom to top. Each pointer is the next free slot (equal to the depth; `100` means full). Both stacks are last-in, first-out (LIFO), not FIFO, and are separate from the RAM-based data stack in the **LMCStack** example.
 
 `PHA` saves the current accumulator value on its own stack; `PLA` restores the most recently saved value into the accumulator. They take no operand and do not affect return addresses. The accumulator stack is cleared when loading a program or starting a new run, but not when pausing or stepping. `PLA` on an empty stack or `PHA` on a full stack pauses at the failing instruction with an error in the FDE feed, leaving the stack and accumulator unchanged.
+
+### Interrupts
+
+The **IRQ** button requests an interrupt without using a RAM mailbox. Define the handler with the uppercase label `ISR1` on its first instruction and finish it with `RTI`:
+
+```text
+LOOP    BRA LOOP
+ISR1    LDA #100
+        STA 99
+        RTI
+```
+
+Load the program into RAM, start or step it, and press **IRQ**. Between instructions, the CPU saves PC, MAR, MDR, CIR and ACC, then points PC at `ISR1`. The handler occupies normal RAM and may change RAM or call subroutines; those changes remain after `RTI` restores the registers. Return from all handler subroutines using `RET` before `RTI`. `RTI` without an interrupt, or while an ISR subroutine has not returned, pauses with an error.
+
+An IRQ is accepted while running or paused, including while waiting for `INP`; when paused, step or resume to execute the handler. An interrupted `INP` resumes waiting after `RTI` if no input is queued. Further IRQ presses during the handler are ignored, not queued. A halted program cannot accept an IRQ until restarted. Loading a program or starting a new run clears any active interrupt. The handler address comes from the program loaded into RAM, so reload after editing it. The **IRQ interrupt** example demonstrates this feature.
 
 ## Writing a program
 
@@ -163,7 +179,7 @@ The first input is saved in `FIRST`. The second input is added to it, and `OUT` 
 
 ## Hardware controller
 
-The hardware controller is arranged as a horizontal device strip. RAM `90` is the keyboard input device and its three-digit display; RAM `91` is the three-digit output display updated by `OUT`. RAM `92` and `93` drive two-digit displays, `94` is connected to a momentary push button, `95` to the toggle switch, and `96`–`99` drive LEDs. The RAM cells retain signed values; the three-digit displays show `---` for values outside their display range (`-99` to `999`). Hold the push button with a mouse, touch, Space, or Enter to set RAM `94` to `001`; releasing it sets RAM `94` to `000`. The button's state overrides writes to that mailbox during execution, so reserve it for input.
+The hardware controller is arranged as a horizontal device strip. RAM `90` is the keyboard input device with a yellow three-digit display; RAM `91` is the green three-digit output display updated by `OUT`. RAM `92` and `93` drive red three-digit displays, `94` is connected to a momentary push button, `95` to the toggle switch, and `96`–`99` drive LEDs. The RAM cells retain signed values; the three-digit displays show `---` for values outside their display range (`-99` to `999`). Hold the push button with a mouse, touch, Space, or Enter to set RAM `94` to `001`; releasing it sets RAM `94` to `000`. The button's state overrides writes to that mailbox during execution, so reserve it for input.
 
 Try the **Hardware Controller** example and step through its instructions while watching the RAM and device panel.
 For a continuously running button demonstration, choose **Momentary button and LED** and select **Run Program**. Hold **PUSH** to light LED `99` at full brightness; release it to turn the LED off. The loop polls RAM `94`, so the LED changes on the next pass. Pause to stop the loop.
@@ -188,6 +204,7 @@ Choose an example from the simulator's program list and select **Load** to put i
 - **Subroutine calls** — use nested `JSR` and `RET` instructions with the separate return stack.
 - **Watch the return stack** — open **View** and step through three nested calls; addresses `01`, `05`, and `07` are pushed, then popped in reverse order. The program outputs `3` and `1`.
 - **Accumulator stack (PHA / PLA)** — watch both stacks during a subroutine call; values `12` and `34` are pushed and then popped in reverse order. The program outputs `34` and `12`.
+- **IRQ interrupt** — press IRQ while the main loop runs to increment a separate interrupt counter.
 
 Programs can also be loaded from `.lmc` and `.txt` files using the file input. The **Save** button exports the editor contents.
 
